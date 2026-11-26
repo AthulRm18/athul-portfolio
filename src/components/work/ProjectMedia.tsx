@@ -70,9 +70,6 @@ export function ProjectMedia({
           onError={() => setMediaError(true)}
         />
       )}
-
-      {/* Bottom vignette */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/80 via-transparent to-transparent pointer-events-none" />
     </div>
   );
 }

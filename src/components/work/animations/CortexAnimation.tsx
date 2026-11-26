@@ -55,7 +55,10 @@ export function CortexAnimation() {
   }, []);
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center">
+    <div
+      className="absolute inset-0 flex items-center justify-center"
+      style={{ color: "var(--sky-fg, #fafafa)" }}
+    >
       <svg
         ref={svgRef}
         viewBox="0 0 320 256"
@@ -70,9 +73,10 @@ export function CortexAnimation() {
               key={`${a}-${b}`}
               data-edge={`${a}-${b}`}
               x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y}
-              stroke="rgba(255,255,255,0.09)"
-              strokeWidth="0.8"
-              style={{ transition: "stroke 0.55s ease, stroke-width 0.55s ease, opacity 0.55s ease" }}
+              stroke="currentColor"
+              strokeOpacity="0.16"
+              strokeWidth="0.9"
+              style={{ transition: "stroke-opacity 0.55s ease, stroke-width 0.55s ease" }}
             />
           );
         })}
@@ -83,15 +87,17 @@ export function CortexAnimation() {
               data-role="ring"
               cx={n.x} cy={n.y} r={n.ring}
               fill="none"
-              stroke="rgba(255,255,255,0.07)"
-              strokeWidth="0.8"
-              style={{ transition: "stroke 0.5s ease, opacity 0.5s ease" }}
+              stroke="currentColor"
+              strokeOpacity="0.14"
+              strokeWidth="0.9"
+              style={{ transition: "stroke-opacity 0.5s ease" }}
             />
             <circle
               data-role="fill"
               cx={n.x} cy={n.y} r={n.r}
-              fill={n.center ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.07)"}
-              style={{ transition: "fill 0.5s ease" }}
+              fill="currentColor"
+              fillOpacity={n.center ? "0.35" : "0.14"}
+              style={{ transition: "fill-opacity 0.5s ease" }}
             />
           </g>
         ))}
@@ -99,16 +105,16 @@ export function CortexAnimation() {
         <circle
           cx={np("c").x} cy={np("c").y} r="28"
           fill="none"
-          stroke="rgba(255,255,255,0.05)"
-          strokeWidth="0.8"
+          stroke="currentColor"
+          strokeWidth="0.9"
           style={{ animation: "cx-outer 3.5s ease-in-out infinite" }}
         />
       </svg>
 
       <style>{`
         @keyframes cx-outer {
-          0%,100% { r:28; opacity:0.08; }
-          50%      { r:40; opacity:0;   }
+          0%,100% { r:28; stroke-opacity:0.16; }
+          50%      { r:40; stroke-opacity:0;   }
         }
       `}</style>
     </div>
@@ -121,11 +127,11 @@ function setNode(svg: SVGSVGElement, id: string, state: "fault"|"heal") {
   const ring = g.querySelector("[data-role='ring']") as SVGCircleElement;
   const fill = g.querySelector("[data-role='fill']") as SVGCircleElement;
   if (state === "fault") {
-    ring.setAttribute("stroke", "rgba(255,255,255,0.03)");
-    fill.setAttribute("fill",   "rgba(255,255,255,0.03)");
+    ring.setAttribute("stroke-opacity", "0.06");
+    fill.setAttribute("fill-opacity", "0.06");
   } else {
-    ring.setAttribute("stroke", "rgba(255,255,255,0.5)");
-    fill.setAttribute("fill",   "rgba(255,255,255,0.55)");
+    ring.setAttribute("stroke-opacity", "0.65");
+    fill.setAttribute("fill-opacity", "0.7");
   }
 }
 
@@ -135,11 +141,11 @@ function setEdge(svg: SVGSVGElement, a: string, b: string, state: "fault"|"heal"
      svg.querySelector(`[data-edge="${b}-${a}"]`)) as SVGLineElement | null;
   if (!el) return;
   if (state === "fault") {
-    el.setAttribute("stroke", "rgba(255,255,255,0.02)");
+    el.setAttribute("stroke-opacity", "0.04");
     el.setAttribute("stroke-width", "0.8");
   } else {
-    el.setAttribute("stroke", "rgba(255,255,255,0.45)");
-    el.setAttribute("stroke-width", "1.2");
+    el.setAttribute("stroke-opacity", "0.55");
+    el.setAttribute("stroke-width", "1.3");
   }
 }
 
@@ -148,16 +154,16 @@ function reset(svg: SVGSVGElement) {
     const g = svg.querySelector(`[data-node="${n.id}"]`);
     if (!g) return;
     (g.querySelector("[data-role='ring']") as SVGCircleElement)
-      .setAttribute("stroke", "rgba(255,255,255,0.07)");
+      .setAttribute("stroke-opacity", "0.14");
     (g.querySelector("[data-role='fill']") as SVGCircleElement)
-      .setAttribute("fill", n.center ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.07)");
+      .setAttribute("fill-opacity", n.center ? "0.35" : "0.14");
   });
   EDGES.forEach(([a, b]) => {
     const el =
       (svg.querySelector(`[data-edge="${a}-${b}"]`) ||
        svg.querySelector(`[data-edge="${b}-${a}"]`)) as SVGLineElement | null;
     if (!el) return;
-    el.setAttribute("stroke", "rgba(255,255,255,0.09)");
-    el.setAttribute("stroke-width", "0.8");
+    el.setAttribute("stroke-opacity", "0.16");
+    el.setAttribute("stroke-width", "0.9");
   });
 }

@@ -13,7 +13,10 @@ const H = 80;
 
 export function HotelAnimation() {
   return (
-    <div className="absolute inset-0 flex items-center justify-center px-8 py-6">
+    <div
+      className="absolute inset-0 flex items-center justify-center px-8 py-6"
+      style={{ color: "var(--sky-fg, #fafafa)" }}
+    >
       <div className="relative w-full max-w-[280px]">
         <div className="flex items-end gap-1.5" style={{ height: `${H}px` }}>
           {BARS.map((bar, i) => (
@@ -22,22 +25,12 @@ export function HotelAnimation() {
                 className="w-full rounded-sm relative overflow-hidden"
                 style={{
                   height: `${(bar.value / 100) * H}px`,
-                  background: bar.risk ? "rgba(255,255,255,0.15)" : "rgba(255,255,255,0.07)",
-                  border: bar.risk ? "1px solid rgba(255,255,255,0.35)" : "1px solid rgba(255,255,255,0.06)",
+                  background: bar.risk ? "currentColor" : "currentColor",
+                  opacity: bar.risk ? 0.35 : 0.14,
                   animation: `hb-grow 0.7s cubic-bezier(0.16,1,0.3,1) ${i * 0.07}s both`,
                   transformOrigin: "bottom",
                 }}
-              >
-                {bar.risk && (
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      background: "linear-gradient(to top, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.05) 100%)",
-                      animation: "hb-risk 2.2s ease-in-out infinite",
-                    }}
-                  />
-                )}
-              </div>
+              />
             </div>
           ))}
         </div>
@@ -47,7 +40,7 @@ export function HotelAnimation() {
             <div key={bar.label} className="flex-1 text-center">
               <span
                 className="text-[8px] font-mono"
-                style={{ color: bar.risk ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.18)" }}
+                style={{ opacity: bar.risk ? 0.65 : 0.3 }}
               >
                 {bar.label}
               </span>
@@ -58,21 +51,25 @@ export function HotelAnimation() {
         <div
           className="mt-3 rounded border px-2.5 py-2 flex items-center gap-2"
           style={{
-            borderColor: "rgba(255,255,255,0.12)",
-            background: "rgba(255,255,255,0.04)",
+            borderColor: "var(--sky-border, rgba(255,255,255,0.14))",
+            background: "var(--sky-chip, rgba(255,255,255,0.04))",
             animation: "hb-in 0.6s ease 0.7s both",
           }}
         >
-          <div className="w-1.5 h-1.5 rounded-full shrink-0 bg-white/70" style={{ animation: "hb-blink 1.8s ease-in-out infinite" }} />
-          <span className="text-[9px] font-mono text-white/30">April — elevated cancellation risk</span>
+          <div
+            className="w-1.5 h-1.5 rounded-full shrink-0 bg-current"
+            style={{ animation: "hb-blink 1.8s ease-in-out infinite" }}
+          />
+          <span className="text-[9px] font-mono opacity-55">
+            April — elevated cancellation risk
+          </span>
         </div>
       </div>
 
       <style>{`
-        @keyframes hb-grow  { from { transform:scaleY(0); opacity:0; } to { transform:scaleY(1); opacity:1; } }
-        @keyframes hb-risk  { 0%,100%{opacity:0.55;} 50%{opacity:1;} }
+        @keyframes hb-grow  { from { transform:scaleY(0); } to { transform:scaleY(1); } }
         @keyframes hb-in    { from{opacity:0;transform:translateY(6px);} to{opacity:1;transform:translateY(0);} }
-        @keyframes hb-blink { 0%,100%{opacity:0.7;} 50%{opacity:0.2;} }
+        @keyframes hb-blink { 0%,100%{opacity:0.75;} 50%{opacity:0.25;} }
       `}</style>
     </div>
   );

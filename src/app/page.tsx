@@ -1,35 +1,25 @@
-import { Header } from "@/components/layout/Header";
-
 import { WorkSection } from "@/components/work/WorkSection";
 import { AboutSection } from "@/components/about/AboutSection";
 import { SkillsSection } from "@/components/skills/SkillsSection";
 import { ContactSection } from "@/components/contact/ContactSection";
-import { FluidGradientText } from "@/components/fluid-gradient-text";
 import { PageTransition } from "@/components/layout/PageTransition";
-import { MobileNav } from "@/components/layout/MobileNav";
+import { NatureShell } from "@/components/nature/NatureShell";
+import { PondFooter } from "@/components/nature/PondFooter";
 
 export default function HomePage() {
   return (
     <PageTransition>
-      <Header />
-      <MobileNav />
-      <main>
-        <div className="max-w-6xl mx-auto px-6 md:px-8">
-          <AboutSection />
-        </div>
-        
-        <WorkSection />
-        
-        <div className="max-w-6xl mx-auto px-6 md:px-8">
-          <SkillsSection />
-          <ContactSection />
-        </div>
-      </main>
-        
-      {/* Full-width interactive text at the absolute bottom, partially cut off */}
-      <div className="w-full mt-16 md:mt-24 bg-black text-white overflow-hidden">
-        <FluidGradientText text="ATHUL R MOHAN" svgViewBoxWidth={2600} />
-      </div>
+      <NatureShell>
+        <main>
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8">
+            <AboutSection />
+            <WorkSection />
+            <SkillsSection />
+            <ContactSection />
+          </div>
+        </main>
+        <PondFooter />
+      </NatureShell>
     </PageTransition>
   );
 }

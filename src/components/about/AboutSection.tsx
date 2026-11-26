@@ -2,26 +2,24 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { ArrowRight } from "lucide-react";
 import { stagger } from "@/lib/motion";
 import { site, gmailComposeUrl } from "@/lib/data/site";
 import { AthulSignature } from "@/components/about/AthulSignature";
 
+function InlineChip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="font-medium text-[var(--sky-fg)]">
+      {children}
+    </span>
+  );
+}
+
 export function AboutSection() {
-  const [isFirstVisit, setIsFirstVisit] = useState(true);
-
-  useEffect(() => {
-    if (sessionStorage.getItem("athulAnimated")) {
-      setIsFirstVisit(false);
-    } else {
-      sessionStorage.setItem("athulAnimated", "true");
-    }
-  }, []);
-
   return (
     <section
       id="about"
-      className="min-h-[100vh] flex flex-col justify-center pt-32 pb-16 scroll-mt-24"
+      className="min-h-[85vh] sm:min-h-[94vh] flex flex-col justify-center pt-24 sm:pt-28 pb-12 sm:pb-20 scroll-mt-24"
     >
       <motion.div
         variants={stagger.container}
@@ -31,68 +29,93 @@ export function AboutSection() {
       >
         <motion.h1
           variants={stagger.item}
-          className="flex flex-wrap items-center gap-[0.3em] mb-4 text-[clamp(2.75rem,7vw,4.5rem)] font-semibold tracking-[-0.04em] leading-[1.05]"
+          data-wildlife-obstacle
+          className="flex flex-wrap items-center gap-[0.25em] mb-4 text-[clamp(2.15rem,8.5vw,4.25rem)] font-semibold tracking-[-0.04em] leading-[1.08] text-[var(--sky-fg)] w-fit max-w-full"
         >
-          <div className="flex items-center whitespace-nowrap">
+          <span className="flex flex-wrap items-baseline">
             hi. I&apos;m&nbsp;
-            <AthulSignature isFirstVisit={isFirstVisit} />
-          </div>
+            <AthulSignature />
+          </span>
         </motion.h1>
 
-        <div className="mt-12 flex flex-col gap-6 max-w-[42rem]">
+        <div className="mt-6 sm:mt-8 flex flex-col gap-4 sm:gap-5 max-w-[40rem]">
           <motion.p
             variants={stagger.item}
-            className="text-lg md:text-[1.35rem] text-white/90 leading-snug tracking-tight font-medium"
+            data-wildlife-obstacle
+            className="text-[17px] sm:text-lg md:text-[1.3rem] text-[var(--sky-fg)] leading-snug tracking-tight font-medium"
           >
             I build intelligent solutions that solve real-world problems and make technology feel more useful to people.
           </motion.p>
-          
+
           <motion.p
             variants={stagger.item}
-            className="text-[15px] md:text-[1.05rem] text-white/50 leading-relaxed tracking-tight"
+            data-wildlife-obstacle
+            className="text-[14.5px] sm:text-[15px] md:text-[1.02rem] text-[var(--sky-muted)] leading-relaxed tracking-tight"
           >
-            My focus is on AI, machine learning, and deep learning—not just as technical fields, but as tools to create meaningful impact. I’m constantly improving myself through projects, experimentation, and hands-on problem-solving.
+            My focus is on <InlineChip>AI</InlineChip>,{" "}
+            <InlineChip>machine learning</InlineChip>, and{" "}
+            <InlineChip>deep learning</InlineChip>—not just as technical fields,
+            but as tools to create meaningful impact. I&apos;m constantly improving
+            myself through projects, experimentation, and hands-on
+            problem-solving.
           </motion.p>
-          
+
           <motion.p
             variants={stagger.item}
-            className="text-[15px] md:text-[1.05rem] text-white/50 leading-relaxed tracking-tight"
+            data-wildlife-obstacle
+            className="text-[14.5px] sm:text-[15px] md:text-[1.02rem] text-[var(--sky-muted)] leading-relaxed tracking-tight"
           >
-            What drives me most is building solutions that are smart in design, practical in use, and capable of improving how people experience technology every day.
+            What drives me most is building solutions that are smart in design,
+            practical in use, and capable of improving how people experience
+            technology every day.
           </motion.p>
         </div>
 
         <motion.div
           variants={stagger.item}
-          className="mt-14 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-mono text-dim"
+          data-wildlife-obstacle
+          className="mt-8 sm:mt-10 flex flex-wrap items-center gap-4 w-fit max-w-full"
         >
-          <a
-            href={gmailComposeUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-fg transition-colors"
+          <Link
+            href="#contact"
+            className="group inline-flex items-center gap-2 rounded-full border border-[var(--sky-border-strong)] bg-[var(--sky-chip)] px-5 py-2.5 text-sm font-medium text-[var(--sky-fg)] backdrop-blur-md transition-all duration-300 hover:bg-[var(--sky-card-hover)]"
           >
-            Email
-          </a>
-          <a
-            href={site.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-fg transition-colors"
-          >
-            GitHub
-          </a>
-          <a
-            href={site.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-fg transition-colors"
-          >
-            LinkedIn
-          </a>
-          <Link href="#work" className="hover:text-fg transition-colors">
-            Projects ↓
+            Let&apos;s connect
+            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
           </Link>
+
+          <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-2 text-[13px] font-mono text-[var(--sky-dim)] pl-1">
+            <a
+              href={gmailComposeUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[var(--sky-fg)] transition-colors"
+            >
+              Email
+            </a>
+            <a
+              href={site.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[var(--sky-fg)] transition-colors"
+            >
+              GitHub
+            </a>
+            <a
+              href={site.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[var(--sky-fg)] transition-colors"
+            >
+              LinkedIn
+            </a>
+            <Link
+              href="#work"
+              className="hover:text-[var(--sky-fg)] transition-colors"
+            >
+              Projects ↓
+            </Link>
+          </div>
         </motion.div>
       </motion.div>
     </section>
