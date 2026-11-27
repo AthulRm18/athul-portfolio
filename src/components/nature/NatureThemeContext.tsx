@@ -41,9 +41,54 @@ interface AudioRig {
   masterGain: GainNode;
   breezeGain: GainNode;
   waterGain: GainNode;
-  dayChimeGain: GainNode;
+  dayBirdGain: GainNode;
+  nightBedGain: GainNode;
   nightCricketGain: GainNode;
-  chirpTimer: number | null;
+  spaceBus: GainNode;
+  birdTimer: number | null;
+  cricketTimer: number | null;
+}
+
+/**
+ * Generates a 12-second seamless stereo pink/brown organic noise buffer
+ * so wind & lake shore beds sound spacious and completely free of loop clicks.
+ */
+function createSeamlessStereoNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  const durationSec = 12;
+  const totalSamples = ctx.sampleRate * durationSec;
+  const fadeSamples = Math.floor(ctx.sampleRate * 1.2);
+  const buffer = ctx.createBuffer(2, totalSamples, ctx.sampleRate);
+
+  for (let ch = 0; ch < 2; ch++) {
+    const raw = new Float32Array(totalSamples + fadeSamples);
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    let brown = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + white * 0.099046;
+      b1 = 0.963 * b1 + white * 0.2965164;
+      b2 = 0.57 * b2 + white * 1.0526913;
+      const pink = (b0 + b1 + b2 + white * 0.1848) * 0.055;
+      brown = (brown + white * 0.02) / 1.02;
+      raw[i] = pink * 0.55 + brown * 0.65;
+    }
+
+    const out = buffer.getChannelData(ch);
+    for (let i = 0; i < totalSamples; i++) {
+      if (i < fadeSamples) {
+        const t = i / fadeSamples;
+        const winIn = Math.sin(t * Math.PI * 0.5);
+        const winOut = Math.cos(t * Math.PI * 0.5);
+        out[i] = raw[i] * winIn + raw[totalSamples + i] * winOut;
+      } else {
+        out[i] = raw[i];
+      }
+    }
+  }
+
+  return buffer;
 }
 
 export function NatureThemeProvider({
@@ -102,32 +147,31 @@ export function NatureThemeProvider({
     if (!rig) return;
 
     const h = hourRef.current;
-    // Smooth 0..1 daylight curve (high during 7am-6pm, 0 at night)
     const isDay =
       h >= 5.5 && h <= 19.5
         ? Math.sin(((h - 5.5) / 14.0) * Math.PI)
         : 0;
-    const isNight = 1 - Math.min(1, isDay * 1.4);
+    const isNight = 1 - Math.min(1, isDay * 1.45);
 
-    // Water only swells cleanly as user scrolls near the coastal footer (> 0.45)
     const waterProx = Math.max(
       0,
-      Math.min(1, (scrollProxRef.current - 0.42) / 0.55)
+      Math.min(1, (scrollProxRef.current - 0.52) / 0.45)
     );
     const now = rig.ctx.currentTime;
 
     rig.breezeGain.gain.setTargetAtTime(
-      0.018 + (1 - waterProx) * 0.012,
+      isDay * (0.045 + (1 - waterProx) * 0.025) + 0.015,
       now,
-      0.25
+      0.4
     );
-    rig.waterGain.gain.setTargetAtTime(waterProx * 0.055, now, 0.25);
-    rig.dayChimeGain.gain.setTargetAtTime(isDay * 0.35, now, 0.6);
-    rig.nightCricketGain.gain.setTargetAtTime(
-      isNight * (0.008 + waterProx * 0.006),
+    rig.waterGain.gain.setTargetAtTime(
+      0.014 + waterProx * 0.075,
       now,
-      0.6
+      0.4
     );
+    rig.dayBirdGain.gain.setTargetAtTime(isDay * 0.72, now, 0.7);
+    rig.nightBedGain.gain.setTargetAtTime(isNight * 0.065, now, 0.7);
+    rig.nightCricketGain.gain.setTargetAtTime(isNight * 0.55, now, 0.7);
   }, []);
 
   useEffect(() => {
@@ -167,122 +211,210 @@ export function NatureThemeProvider({
     master.gain.value = 0;
     master.connect(ctx.destination);
 
-    // Generate seamless 5-second pink/brown organic noise buffer
-    const bufferSize = ctx.sampleRate * 5;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let b0 = 0;
-    let b1 = 0;
-    let b2 = 0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      b0 = 0.99765 * b0 + white * 0.099046;
-      b1 = 0.96300 * b1 + white * 0.2965164;
-      b2 = 0.57000 * b2 + white * 1.0526913;
-      data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.08;
-    }
+    // Subtle acoustic air space bus (warm valley delay trail for birds & crickets)
+    const spaceBus = ctx.createGain();
+    spaceBus.gain.value = 0.28;
+    const echoDelayL = ctx.createDelay(0.6);
+    echoDelayL.delayTime.value = 0.19;
+    const echoDelayR = ctx.createDelay(0.6);
+    echoDelayR.delayTime.value = 0.29;
+    const echoTone = ctx.createBiquadFilter();
+    echoTone.type = "lowpass";
+    echoTone.frequency.value = 1750;
+    const echoFb = ctx.createGain();
+    echoFb.gain.value = 0.24;
+    const merger = ctx.createChannelMerger(2);
 
-    // 1. Soft mountain pine breeze bed (gentle, warm, never harsh)
+    spaceBus.connect(echoTone);
+    echoTone.connect(echoDelayL);
+    echoTone.connect(echoDelayR);
+    echoDelayL.connect(echoFb);
+    echoFb.connect(echoDelayR);
+    echoDelayL.connect(merger, 0, 0);
+    echoDelayR.connect(merger, 0, 1);
+    merger.connect(master);
+
+    const noiseBuffer = createSeamlessStereoNoiseBuffer(ctx);
+
+    // 1. Warm Mountain Pine Breeze Bed (dual subtle gust LFOs for natural swell)
     const breezeSrc = ctx.createBufferSource();
-    breezeSrc.buffer = buffer;
+    breezeSrc.buffer = noiseBuffer;
     breezeSrc.loop = true;
 
-    const breezeFilter = ctx.createBiquadFilter();
-    breezeFilter.type = "bandpass";
-    breezeFilter.frequency.value = 340;
-    breezeFilter.Q.value = 0.7;
+    const breezeLp = ctx.createBiquadFilter();
+    breezeLp.type = "lowpass";
+    breezeLp.frequency.value = 390;
 
     const breezeLfo = ctx.createOscillator();
-    breezeLfo.frequency.value = 0.08;
+    breezeLfo.frequency.value = 0.055;
     const breezeLfoGain = ctx.createGain();
-    breezeLfoGain.gain.value = 95;
+    breezeLfoGain.gain.value = 135;
     breezeLfo.connect(breezeLfoGain);
-    breezeLfoGain.connect(breezeFilter.frequency);
+    breezeLfoGain.connect(breezeLp.frequency);
 
     const breezeGain = ctx.createGain();
-    breezeGain.gain.value = 0.025;
-    breezeSrc.connect(breezeFilter);
-    breezeFilter.connect(breezeGain);
+    breezeGain.gain.value = 0.04;
+    breezeSrc.connect(breezeLp);
+    breezeLp.connect(breezeGain);
     breezeGain.connect(master);
     breezeSrc.start();
     breezeLfo.start();
 
-    // 2. Proximity shoreline water lapping (only audible near lake footer)
+    // 2. Soft Lake Shore Water & Distant Surf Swell (7.5s slow wave breathing)
     const waterSrc = ctx.createBufferSource();
-    waterSrc.buffer = buffer;
+    waterSrc.buffer = noiseBuffer;
     waterSrc.loop = true;
 
     const waterLp = ctx.createBiquadFilter();
     waterLp.type = "lowpass";
-    waterLp.frequency.value = 540;
+    waterLp.frequency.value = 460;
 
     const waveLfo = ctx.createOscillator();
-    waveLfo.frequency.value = 0.21;
+    waveLfo.frequency.value = 0.13;
     const waveLfoGain = ctx.createGain();
-    waveLfoGain.gain.value = 260;
+    waveLfoGain.gain.value = 210;
     waveLfo.connect(waveLfoGain);
     waveLfoGain.connect(waterLp.frequency);
 
     const waterGain = ctx.createGain();
-    waterGain.gain.value = 0;
+    waterGain.gain.value = 0.015;
     waterSrc.connect(waterLp);
     waterLp.connect(waterGain);
     waterGain.connect(master);
     waterSrc.start();
     waveLfo.start();
 
-    // 3. Soft Day Wind-Chime / Distant Songbird Channel
-    const dayChimeGain = ctx.createGain();
-    dayChimeGain.gain.value = 0;
-    dayChimeGain.connect(master);
+    // 3. Soft Morning & Daytime Songbirds Bus (routed dry + distant valley air reverb)
+    const dayBirdGain = ctx.createGain();
+    dayBirdGain.gain.value = 0;
+    dayBirdGain.connect(master);
+    dayBirdGain.connect(spaceBus);
 
-    // 4. Soft Night Evening Crickets / Meadow Pulse (warm high-Q shimmer)
-    const cricketOsc = ctx.createOscillator();
-    cricketOsc.type = "sine";
-    cricketOsc.frequency.value = 3650;
+    // 4. Deep Velvet Night Stillness Bed (ultra-warm hushed low-passed night air)
+    const nightSrc = ctx.createBufferSource();
+    nightSrc.buffer = noiseBuffer;
+    nightSrc.loop = true;
+    const nightAirLp = ctx.createBiquadFilter();
+    nightAirLp.type = "lowpass";
+    nightAirLp.frequency.value = 195;
+    const nightBedGain = ctx.createGain();
+    nightBedGain.gain.value = 0;
+    nightSrc.connect(nightAirLp);
+    nightAirLp.connect(nightBedGain);
+    nightBedGain.connect(master);
+    nightSrc.start();
 
-    const cricketModOsc = ctx.createOscillator();
-    cricketModOsc.frequency.value = 3.2;
-    const cricketModDepth = ctx.createGain();
-    cricketModDepth.gain.value = 0.5;
-    const cricketPulse = ctx.createGain();
-    cricketPulse.gain.value = 0.5;
-    cricketModOsc.connect(cricketModDepth);
-    cricketModDepth.connect(cricketPulse.gain);
-
+    // 5. Night Cricket Bus (episodic distant stereo cricket bursts, never a continuous beep)
     const nightCricketGain = ctx.createGain();
     nightCricketGain.gain.value = 0;
-    cricketOsc.connect(cricketPulse);
-    cricketPulse.connect(nightCricketGain);
     nightCricketGain.connect(master);
-    cricketOsc.start();
-    cricketModOsc.start();
+    nightCricketGain.connect(spaceBus);
 
-    // Sparse delicate daytime distant bird/air chime when sound is enabled
-    const scheduleBirdChirp = () => {
+    // Soft natural daytime songbird phrases (gentle breathy warble, sparse intervals)
+    const scheduleBirdPhrase = () => {
       const rig = audioRigRef.current;
       if (!rig) return;
-      if (soundEnabledRef.current && rig.dayChimeGain.gain.value > 0.05) {
+      if (soundEnabledRef.current && rig.dayBirdGain.gain.value > 0.06) {
         const t = rig.ctx.currentTime;
-        const notes = [1180, 1420, 1680];
-        const f0 = notes[Math.floor(Math.random() * notes.length)];
-        const osc = rig.ctx.createOscillator();
-        const env = rig.ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(f0, t);
-        osc.frequency.exponentialRampToValueAtTime(f0 * 1.18, t + 0.09);
-        osc.frequency.exponentialRampToValueAtTime(f0 * 0.94, t + 0.19);
-        env.gain.setValueAtTime(0.0001, t);
-        env.gain.linearRampToValueAtTime(0.014, t + 0.04);
-        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-        osc.connect(env);
-        env.connect(rig.dayChimeGain);
-        osc.start(t);
-        osc.stop(t + 0.26);
+        const motifs = [
+          [
+            { f0: 1560, f1: 1840, dur: 0.16, delay: 0 },
+            { f0: 1780, f1: 1480, dur: 0.22, delay: 0.24 },
+          ],
+          [
+            { f0: 1920, f1: 2180, dur: 0.13, delay: 0 },
+            { f0: 2140, f1: 2380, dur: 0.12, delay: 0.19 },
+            { f0: 2220, f1: 1860, dur: 0.24, delay: 0.36 },
+          ],
+          [
+            { f0: 1380, f1: 1620, dur: 0.22, delay: 0 },
+            { f0: 1540, f1: 1340, dur: 0.26, delay: 0.34 },
+          ],
+        ];
+        const motif = motifs[Math.floor(Math.random() * motifs.length)];
+        const pan = (Math.random() * 2 - 1) * 0.65;
+        const panner = rig.ctx.createStereoPanner();
+        panner.pan.setValueAtTime(pan, t);
+        const warmLp = rig.ctx.createBiquadFilter();
+        warmLp.type = "lowpass";
+        warmLp.frequency.setValueAtTime(2450, t);
+        panner.connect(warmLp);
+        warmLp.connect(rig.dayBirdGain);
+
+        for (const note of motif) {
+          const ns = t + note.delay;
+          const osc = rig.ctx.createOscillator();
+          const vib = rig.ctx.createOscillator();
+          const vibGain = rig.ctx.createGain();
+          const env = rig.ctx.createGain();
+
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(note.f0, ns);
+          osc.frequency.exponentialRampToValueAtTime(note.f1, ns + note.dur);
+
+          vib.frequency.setValueAtTime(34 + Math.random() * 14, ns);
+          vibGain.gain.setValueAtTime(22, ns);
+          vib.connect(vibGain);
+          vibGain.connect(osc.frequency);
+
+          env.gain.setValueAtTime(0.0001, ns);
+          env.gain.linearRampToValueAtTime(0.011, ns + 0.045);
+          env.gain.exponentialRampToValueAtTime(0.0001, ns + note.dur);
+
+          osc.connect(env);
+          env.connect(panner);
+          osc.start(ns);
+          vib.start(ns);
+          osc.stop(ns + note.dur + 0.03);
+          vib.stop(ns + note.dur + 0.03);
+        }
       }
-      rig.chirpTimer = window.setTimeout(
-        scheduleBirdChirp,
-        4500 + Math.random() * 6500
+      rig.birdTimer = window.setTimeout(
+        scheduleBirdPhrase,
+        4600 + Math.random() * 6800
+      );
+    };
+
+    // Soft sparse evening/night field crickets (quiet 3-4 pulse distant trill every 3-7s)
+    const scheduleCricketBurst = () => {
+      const rig = audioRigRef.current;
+      if (!rig) return;
+      if (soundEnabledRef.current && rig.nightCricketGain.gain.value > 0.05) {
+        const t = rig.ctx.currentTime;
+        const pulses = 3 + Math.floor(Math.random() * 2);
+        const carrier = 3550 + Math.random() * 480;
+        const pan = (Math.random() * 2 - 1) * 0.72;
+
+        const panner = rig.ctx.createStereoPanner();
+        panner.pan.setValueAtTime(pan, t);
+        const bp = rig.ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(carrier, t);
+        bp.Q.setValueAtTime(2.6, t);
+        panner.connect(bp);
+        bp.connect(rig.nightCricketGain);
+
+        for (let i = 0; i < pulses; i++) {
+          const ps = t + i * 0.068;
+          const osc = rig.ctx.createOscillator();
+          const env = rig.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(carrier, ps);
+          osc.frequency.linearRampToValueAtTime(carrier * 0.985, ps + 0.036);
+
+          env.gain.setValueAtTime(0.0001, ps);
+          env.gain.linearRampToValueAtTime(0.0075, ps + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.0001, ps + 0.042);
+
+          osc.connect(env);
+          env.connect(panner);
+          osc.start(ps);
+          osc.stop(ps + 0.05);
+        }
+      }
+      rig.cricketTimer = window.setTimeout(
+        scheduleCricketBurst,
+        2900 + Math.random() * 4400
       );
     };
 
@@ -291,12 +423,16 @@ export function NatureThemeProvider({
       masterGain: master,
       breezeGain,
       waterGain,
-      dayChimeGain,
+      dayBirdGain,
+      nightBedGain,
       nightCricketGain,
-      chirpTimer: null,
+      spaceBus,
+      birdTimer: null,
+      cricketTimer: null,
     };
     audioRigRef.current = rig;
-    rig.chirpTimer = window.setTimeout(scheduleBirdChirp, 2200);
+    rig.birdTimer = window.setTimeout(scheduleBirdPhrase, 1800);
+    rig.cricketTimer = window.setTimeout(scheduleCricketBurst, 2400);
     return rig;
   }, []);
 
@@ -312,7 +448,7 @@ export function NatureThemeProvider({
         applyMixToAudio();
         const now = rig.ctx.currentTime;
         rig.masterGain.gain.cancelScheduledValues(now);
-        rig.masterGain.gain.setTargetAtTime(next ? 1 : 0, now, 0.35);
+        rig.masterGain.gain.setTargetAtTime(next ? 1 : 0, now, 0.45);
       }
       return next;
     });
@@ -322,9 +458,8 @@ export function NatureThemeProvider({
     return () => {
       const rig = audioRigRef.current;
       if (rig) {
-        if (rig.chirpTimer !== null) {
-          window.clearTimeout(rig.chirpTimer);
-        }
+        if (rig.birdTimer !== null) window.clearTimeout(rig.birdTimer);
+        if (rig.cricketTimer !== null) window.clearTimeout(rig.cricketTimer);
         void rig.ctx.close();
         audioRigRef.current = null;
       }

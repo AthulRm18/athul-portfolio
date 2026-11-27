@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, Send, X } from "lucide-react";
-import { transition } from "@/lib/motion";
 import { site, gmailComposeUrl } from "@/lib/data/site";
+import FadeContent from "@/components/ui/FadeContent";
 
 const WEB3FORMS_KEY = "1ecec8e7-6d75-41d4-9c4b-803d8299fc78";
 
@@ -75,11 +75,14 @@ export function ContactSection() {
   return (
     <section id="contact" className="pt-8 pb-4 sm:pt-10 sm:pb-6 scroll-mt-20">
       <div className="max-w-xl mx-auto text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={transition.medium}
+        <FadeContent
+          blur
+          duration={0.9}
+          stagger={0.1}
+          staggerFrom="start"
+          ease="power2.out"
+          initialOpacity={0}
+          threshold={0.18}
           data-wildlife-obstacle
           className="flex flex-col items-center"
         >
@@ -146,7 +149,7 @@ export function ContactSection() {
               GitHub
             </a>
           </div>
-        </motion.div>
+        </FadeContent>
 
         {/* Expandable compact glass message form when "Let's connect" is toggled */}
         <AnimatePresence>

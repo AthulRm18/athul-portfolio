@@ -140,7 +140,7 @@ const KEYFRAMES: Keyframe[] = [
     sunColor: hex("#ffe79e"),
     sunGlow: hex("#ffd584"),
     cloudColor: hex("#ffffff"),
-    cloudAlpha: 0.62,
+    cloudAlpha: 0.72,
     seaDeep: hex("#124f78"),
     seaShallow: hex("#4998bd"),
     silhouette: hex("#1e4552"),
@@ -154,7 +154,7 @@ const KEYFRAMES: Keyframe[] = [
     sunColor: hex("#ffeaa8"),
     sunGlow: hex("#ffd78a"),
     cloudColor: hex("#ffffff"),
-    cloudAlpha: 0.60,
+    cloudAlpha: 0.70,
     seaDeep: hex("#0e4b75"),
     seaShallow: hex("#4295bf"),
     silhouette: hex("#1d4554"),
@@ -168,7 +168,7 @@ const KEYFRAMES: Keyframe[] = [
     sunColor: hex("#ffdf8c"),
     sunGlow: hex("#ffbe6b"),
     cloudColor: hex("#fff2dc"),
-    cloudAlpha: 0.56,
+    cloudAlpha: 0.66,
     seaDeep: hex("#14466e"),
     seaShallow: hex("#588ba3"),
     silhouette: hex("#223e4d"),
@@ -309,8 +309,8 @@ export function computeSkyAtmosphere(rawHour: number): SkyAtmosphere {
   const cssVars: Record<string, string> = isDayTextDark
     ? {
         "--sky-fg": "#0f172a",
-        "--sky-muted": "rgba(15, 23, 42, 0.74)",
-        "--sky-dim": "rgba(15, 23, 42, 0.52)",
+        "--sky-muted": "rgba(15, 23, 42, 0.84)",
+        "--sky-dim": "rgba(15, 23, 42, 0.72)",
         "--sky-card": "rgba(255, 255, 255, 0.58)",
         "--sky-card-hover": "rgba(255, 255, 255, 0.8)",
         "--sky-border": "rgba(15, 23, 42, 0.11)",
@@ -327,8 +327,8 @@ export function computeSkyAtmosphere(rawHour: number): SkyAtmosphere {
       }
     : {
         "--sky-fg": "#f8fafc",
-        "--sky-muted": "rgba(248, 250, 252, 0.78)",
-        "--sky-dim": "rgba(248, 250, 252, 0.55)",
+        "--sky-muted": "rgba(248, 250, 252, 0.86)",
+        "--sky-dim": "rgba(248, 250, 252, 0.70)",
         "--sky-card": toCssRgb(cardDarkBase, 0.58),
         "--sky-card-hover": toCssRgb(cardDarkBase, 0.76),
         "--sky-border": toCssRgb(sunGlow, 0.22),

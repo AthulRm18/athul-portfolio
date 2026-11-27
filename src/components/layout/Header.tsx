@@ -24,7 +24,7 @@ export function Header({ nature = false }: { nature?: boolean }) {
             : "absolute inset-0 bg-bg/80 backdrop-blur-md border-b border-border pointer-events-none will-change-[opacity]"
         }
       />
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pt-4 sm:pt-6 pb-4 sm:pb-5">
+      <div className="relative max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-4 sm:pt-6 pb-4 sm:pb-5">
         <div className="flex items-center justify-between gap-2 sm:gap-6">
           <Link
             href="/"

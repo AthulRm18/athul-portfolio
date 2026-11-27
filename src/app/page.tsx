@@ -1,6 +1,7 @@
 import { WorkSection } from "@/components/work/WorkSection";
 import { AboutSection } from "@/components/about/AboutSection";
 import { SkillsSection } from "@/components/skills/SkillsSection";
+import { AchievementsSection } from "@/components/achievements/AchievementsSection";
 import { ContactSection } from "@/components/contact/ContactSection";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { NatureShell } from "@/components/nature/NatureShell";
@@ -15,6 +16,7 @@ export default function HomePage() {
             <AboutSection />
             <WorkSection />
             <SkillsSection />
+            <AchievementsSection />
             <ContactSection />
           </div>
         </main>

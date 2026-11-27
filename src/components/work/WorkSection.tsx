@@ -12,6 +12,7 @@ import {
 } from "framer-motion";
 import { projects, type Project } from "@/lib/data/projects";
 import { ProjectCard } from "@/components/work/ProjectCard";
+import FadeContent from "@/components/ui/FadeContent";
 
 interface ScrollBendCardProps {
   project: Project;
@@ -138,37 +139,31 @@ export function WorkSection() {
     <section
       id="work"
       ref={sectionRef}
-      className="relative scroll-mt-0"
+      className="relative pt-10 sm:pt-16 scroll-mt-0"
       style={{ height: `${Math.max(200, projects.length * 64)}vh` }}
     >
       {/* Sticky sky-blended showcase driven smoothly by page scroll */}
       <div className="sticky top-12 sm:top-14 flex flex-col justify-start min-h-[84vh] pt-4 pb-2 sm:pt-6">
-        <div className="mx-auto w-full max-w-[620px]">
-          <motion.div
-            initial={{ opacity: 0, y: 12, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-            data-wildlife-obstacle
-            className="mb-4 md:mb-5 flex items-baseline justify-between px-1"
+        <div className="w-full">
+          <FadeContent
+            blur
+            duration={0.95}
+            ease="power2.out"
+            initialOpacity={0}
+            threshold={0.18}
           >
-            <div className="flex items-baseline gap-3">
+            <div
+              data-wildlife-obstacle
+              className="mb-4 md:mb-5 w-fit"
+            >
               <h2 className="text-3xl md:text-[3rem] font-bold tracking-tight text-[var(--sky-fg)]">
                 Recent projects
               </h2>
-              <span className="text-sm font-mono text-[var(--sky-dim)] tabular-nums">
-                ({String(projects.length).padStart(2, "0")})
-              </span>
             </div>
-
-            <span className="text-xs font-mono text-[var(--sky-dim)] tabular-nums">
-              {String(activeIndex + 1).padStart(2, "0")} /{" "}
-              {String(projects.length).padStart(2, "0")}
-            </span>
-          </motion.div>
+          </FadeContent>
 
           {/* Scroll-Bend Masked Window — wide clear focal band with gentle outer sky fade */}
-          <div className="relative flex items-center gap-5">
+          <div className="mx-auto w-full max-w-[620px] relative flex items-center gap-5">
             <div
               className="relative h-[min(82vh,700px)] min-h-[500px] w-full overflow-hidden"
               style={{

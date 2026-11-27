@@ -548,8 +548,8 @@ export function NatureScene() {
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, width, height);
 
-      const footerReveal = THREE.MathUtils.smoothstep(scrollCurrent, 0.86, 0.985);
-      const footerOpacity = THREE.MathUtils.smoothstep(scrollCurrent, 0.85, 0.92);
+      const footerReveal = THREE.MathUtils.smoothstep(scrollCurrent, 0.87, 0.985);
+      const footerOpacity = THREE.MathUtils.smoothstep(scrollCurrent, 0.86, 0.93);
       const horizonNormY = THREE.MathUtils.lerp(-0.34, 0.37, footerReveal);
       const horizonScreenY = (1 - horizonNormY) * height;
 

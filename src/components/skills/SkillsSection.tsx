@@ -2,10 +2,13 @@
 
 import { motion } from "framer-motion";
 import { transition } from "@/lib/motion";
+import FadeContent from "@/components/ui/FadeContent";
+import { useNatureTheme } from "@/components/nature/NatureThemeContext";
+import { TECH_ICONS } from "@/components/skills/techIcons";
 
 interface Skill {
   name: string;
-  icon: React.ReactNode;
+  iconId: keyof typeof TECH_ICONS;
 }
 
 interface SkillCategory {
@@ -13,95 +16,98 @@ interface SkillCategory {
   skills: Skill[];
 }
 
-function PythonIcon() {
-  return (
-    <svg viewBox="0 0 128 128" className="w-3.5 h-3.5 shrink-0">
-      <path fill="#3776AB" d="M64.6 3c-30.2 0-28.5 13-28.5 13l-.1 13.5h29.2v4.1H35.8C16.5 33.6 12 46.8 12 66.8s3.9 31.9 22.4 31.9h8v-15s0-17.6 17.9-17.6h25.4s16.7.2 16.7-16.1V31.6s1.6-28.6-27.8-28.6z" />
-      <path fill="#FFD43B" d="M63.7 125c30.2 0 28.5-13 28.5-13l.1-13.5H63.1v-4.1h29.4c19.3 0 23.8-13.2 23.8-33.2s-3.9-31.9-22.4-31.9h-8v15s0 17.6-17.9 17.6H42.6s-16.7-.2-16.7 16.1v18.4s-1.6 28.6 27.8 28.6z" />
-      <circle fill="#fff" cx="49" cy="18" r="4.5" />
-      <circle fill="#fff" cx="78.5" cy="110" r="4.5" />
-    </svg>
-  );
-}
-
-function CIcon() {
-  return (
-    <svg viewBox="0 0 128 128" className="w-3.5 h-3.5 shrink-0">
-      <path fill="#A8B9CC" d="M117.5 33.5L65.7 3.6c-1.1-.6-2.4-.6-3.4 0L10.5 33.5c-1.1.6-1.7 1.8-1.7 3v55.1c0 1.2.6 2.4 1.7 3l51.8 29.9c1.1.6 2.4.6 3.4 0l51.8-29.9c1.1-.6 1.7-1.8 1.7-3V36.5c0-1.2-.7-2.4-1.7-3z" />
-      <path fill="#3949AB" d="M64 125.1c-.6 0-1.1-.2-1.6-.4L10.6 94.8c-1-.6-1.6-1.7-1.6-2.8V36.9c0-1.2.6-2.2 1.6-2.8L62.4 4.2c1-.6 2.2-.6 3.2 0l51.8 29.9c1 .6 1.6 1.7 1.6 2.8v55.1c0 1.2-.6 2.2-1.6 2.8L65.6 124.7c-.5.3-1 .4-1.6.4zM12.2 92.4L64 122.3l51.8-29.9V37.7L64 7.8 12.2 37.7v54.7z" />
-      <path fill="#5C6BC0" d="M64 125.1V64h61.8v28.1c0 1.2-.6 2.2-1.6 2.8L65.6 124.7c-.5.2-1 .4-1.6.4z" />
-      <path fill="#E8EAF6" d="M83.4 79c-3.1 4.7-8.4 7.7-14.3 7.7-9.5 0-17.2-7.7-17.2-17.2s7.7-17.2 17.2-17.2c5.9 0 11.2 3 14.3 7.7l11.4-11.4C88 38 76.9 31.4 64 31.4c-19.8 0-35.8 16-35.8 35.8s16 35.8 35.8 35.8c12.9 0 24-6.6 30.8-17l-11.4-11.4z" />
-    </svg>
-  );
-}
-
-function JavaIcon() {
-  return (
-    <svg viewBox="0 0 128 128" className="w-3.5 h-3.5 shrink-0">
-      <path fill="#EA2D2E" d="M54.5 50.8c-2.4-7.2-.6-17.8 8.6-26.6 0 0-2.3 8.3 2.1 14.4 3.7 5.1 10.6 9.8 11.8 17.1.6 4-.4 8.7-2.9 12-4 5.3-11.6 6.3-15.9 1.1-2.9-3.4-2.8-8.9-3.7-18z" />
-      <path fill="#5382A1" d="M85.7 75.1c-14.9 3.2-30.8 2.7-44.5-1.5-6.3-1.9-10.3 3.6-6.4 7.1 13 11.5 35.6 12.8 52 11.1 5-.5 7.6-6.8 3.9-9.9-1.3-1.2-3.1-2.4-5-2.8zm11 11.5c-15.1 4-33.1 5.3-48.4 2.8-5.3-.9-8.4 4.5-4 8 13.7 11.1 40 10.4 55.4 6 5.3-1.5 6.9-8.4 2.2-11.4-1.6-.9-3.4-1.6-5.2-1.8z" />
-      <path fill="#5382A1" d="M102.7 85.9c-2.4.9-5.1 1.7-8.1 2.3 3.4-1.5 5.5-3.8 5-6.1-.7-3-6.5-4.4-15.1-4.8 5.7-.3 10.1-1.3 12.5-2.9 2-1.3 2.6-2.9 1.9-4.5-.9-1.9-4-3-8.8-3.4 3.1-.1 5.4-.5 6.8-1 2.1-.8 2.9-2 2.3-3.2-.8-1.7-3.9-2.5-8.8-2.6 1.3-.1 2.2-.2 2.9-.4 2.1-1.1 1.7-3.2-1.1-4.8-1.5-.9-3.4-1.6-5.8-2.1l-.8-2.8c4.3.7 8.3 1.8 11.6 3.6 5.8 3.1 6.8 7.9 2.5 12.2-2.1 2.1-5.1 3.7-8.6 4.9v.4c4.6.6 8.5 1.9 11.2 3.7 5.7 3.9 4.3 9.4-1.5 13.5v-1.1zM87.3 95.8c-15.9 3.5-33.5 4.1-48.8 2-6.5-.9-9.5 5.7-4 9.1 14.5 9.1 39.7 7.7 54.4 2.9 5.8-1.9 6.8-9 1.4-11.8-1-.5-2-1-3-1.4z" />
-    </svg>
-  );
-}
-
-function TextIcon({ bg, text, color = "white" }: { bg: string; text: string; color?: string }) {
-  return (
-    <span
-      style={{ backgroundColor: bg, color }}
-      className="w-3.5 h-3.5 font-bold text-[7.5px] flex shrink-0 items-center justify-center rounded-[3px] leading-none"
-    >
-      {text}
-    </span>
-  );
-}
-
 const skillCategories: SkillCategory[] = [
-  {
-    title: "Languages",
-    skills: [
-      { name: "Python", icon: <PythonIcon /> },
-      { name: "C", icon: <CIcon /> },
-      { name: "Java", icon: <JavaIcon /> },
-    ],
-  },
   {
     title: "AI & ML",
     skills: [
-      { name: "TensorFlow", icon: <TextIcon bg="#FF6F00" text="TF" /> },
-      { name: "PyTorch", icon: <TextIcon bg="#EE4C2C" text="PT" /> },
-      { name: "scikit-learn", icon: <TextIcon bg="#F7931E" text="SK" /> },
-      { name: "Pandas", icon: <TextIcon bg="#150458" text="PD" /> },
-      { name: "NumPy", icon: <TextIcon bg="#013243" text="NP" /> },
+      { name: "Python", iconId: "python" },
+      { name: "PyTorch", iconId: "pytorch" },
+      { name: "TensorFlow", iconId: "tensorflow" },
+      { name: "Keras", iconId: "keras" },
+      { name: "scikit-learn", iconId: "scikitlearn" },
+      { name: "Pandas", iconId: "pandas" },
+      { name: "NumPy", iconId: "numpy" },
     ],
   },
   {
-    title: "Tools & Databases",
+    title: "LLMs & Agents",
     skills: [
-      { name: "FastAPI", icon: <TextIcon bg="#009688" text="FA" /> },
-      { name: "Docker", icon: <TextIcon bg="#2496ED" text="DK" /> },
-      { name: "MySQL", icon: <TextIcon bg="#4479A1" text="SQL" /> },
-      { name: "PostgreSQL", icon: <TextIcon bg="#336791" text="PG" /> },
+      { name: "Gemini", iconId: "gemini" },
+      { name: "Anthropic", iconId: "anthropic" },
+      { name: "LangChain", iconId: "langchain" },
+      { name: "LangGraph", iconId: "langgraph" },
+      { name: "Hugging Face", iconId: "huggingface" },
+    ],
+  },
+  {
+    title: "Full-Stack & Systems",
+    skills: [
+      { name: "TypeScript", iconId: "typescript" },
+      { name: "Next.js", iconId: "nextjs" },
+      { name: "React", iconId: "react" },
+      { name: "Node.js", iconId: "nodejs" },
+      { name: "FastAPI", iconId: "fastapi" },
+      { name: "C", iconId: "c" },
+      { name: "Java", iconId: "java" },
+    ],
+  },
+  {
+    title: "Cloud & Data",
+    skills: [
+      { name: "Docker", iconId: "docker" },
+      { name: "Kubernetes", iconId: "kubernetes" },
+      { name: "Google Cloud", iconId: "gcp" },
+      { name: "PostgreSQL", iconId: "postgresql" },
+      { name: "MongoDB", iconId: "mongodb" },
+      { name: "Redis", iconId: "redis" },
     ],
   },
 ];
 
-export function SkillsSection() {
+function BrandIcon({
+  id,
+  isLightSky,
+}: {
+  id: keyof typeof TECH_ICONS;
+  isLightSky: boolean;
+}) {
+  const icon = TECH_ICONS[id];
+  if (!icon) return null;
+
   return (
-    <section id="skills" className="pt-2 pb-[22vh] sm:pt-4 sm:pb-[26vh] md:pt-6 md:pb-[28vh] scroll-mt-24">
-      <div className="max-w-4xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={transition.medium}
-          data-wildlife-obstacle
-          className="mb-7 sm:mb-9 w-fit"
+    <svg
+      viewBox="0 0 24 24"
+      className="w-3.5 h-3.5 shrink-0"
+      fill={isLightSky ? icon.lightColor : icon.darkColor}
+      aria-hidden="true"
+    >
+      <path d={icon.path} />
+    </svg>
+  );
+}
+
+export function SkillsSection() {
+  const { atmosphere } = useNatureTheme();
+
+  return (
+    <section
+      id="skills"
+      className="pt-2 pb-14 sm:pt-4 sm:pb-20 md:pt-6 md:pb-24 scroll-mt-24"
+    >
+      <div className="max-w-4xl">
+        <FadeContent
+          blur
+          duration={0.95}
+          ease="power2.out"
+          initialOpacity={0}
+          threshold={0.18}
         >
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[var(--sky-fg)]">
-            Technologies
-          </h2>
-        </motion.div>
+          <div data-wildlife-obstacle className="mb-7 sm:mb-9 w-fit">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[var(--sky-fg)]">
+              Technologies I work with
+            </h2>
+          </div>
+        </FadeContent>
 
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -114,19 +120,26 @@ export function SkillsSection() {
           {skillCategories.map((category) => (
             <div
               key={category.title}
-              className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6"
+              className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5"
             >
-              <span className="sm:w-40 shrink-0 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--sky-dim)]">
+              <span className="sm:w-44 shrink-0 font-sans text-[13.5px] sm:text-sm font-medium tracking-tight text-[var(--sky-fg)]/85">
                 {category.title}
               </span>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {category.skills.map((skill) => (
                   <span
                     key={skill.name}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[var(--sky-border)] bg-[var(--sky-chip)] px-3 py-1.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-colors hover:border-[var(--sky-border-strong)] hover:bg-[var(--sky-card-hover)]"
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] font-medium text-[var(--sky-fg)] backdrop-blur-sm transition-colors ${
+                      atmosphere.isDayTextDark
+                        ? "border-slate-900/12 bg-white/22 hover:bg-white/42"
+                        : "border-white/15 bg-white/[0.06] hover:bg-white/[0.14]"
+                    }`}
                   >
-                    {skill.icon}
+                    <BrandIcon
+                      id={skill.iconId}
+                      isLightSky={atmosphere.isDayTextDark}
+                    />
                     <span>{skill.name}</span>
                   </span>
                 ))}

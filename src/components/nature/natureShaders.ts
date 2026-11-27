@@ -238,8 +238,8 @@ export const skyFragmentShader = /* glsl */ `
     float aspect = uResolution.x / max(uResolution.y, 1.0);
     float landHScale = clamp(aspect * 0.66, 0.72, 1.06);
 
-    float footerReveal = smoothstep(0.86, 0.985, uScroll);
-    float footerOpacity = smoothstep(0.85, 0.92, uScroll);
+    float footerReveal = smoothstep(0.87, 0.985, uScroll);
+    float footerOpacity = smoothstep(0.86, 0.93, uScroll);
 
     // Constant square grid (zero row-by-row tearing):
     // - pxStep (4px) for sharp terrain/trees/water/glints
@@ -333,26 +333,27 @@ export const skyFragmentShader = /* glsl */ `
       }
     }
 
-    // 3. Soft Volumetric Clouds Moving Slowly Across the Sky (blending into Bayer sky below)
+    // 3. Visible Soft Volumetric Cumulus Clouds Slowly Drifting Across the Sky
     vec2 cloudSampleUv = mix(exactUv, skyPxUv, pixelZone);
     float cloudSampleSkyY = mix(smoothSkyY, pxSkyY, pixelZone);
-    vec2 cloudUv1 = vec2((cloudSampleUv.x - 0.5) * aspect * 0.95 - uTime * 0.0045, cloudSampleSkyY * 1.35 + uScroll * 0.06);
-    vec2 cloudUv2 = vec2((cloudSampleUv.x - 0.5) * aspect * 0.62 - uTime * 0.0024 + 4.2, cloudSampleSkyY * 1.10 - uScroll * 0.03);
-    float c1 = fbm(cloudUv1 * 1.45);
-    float c2 = fbm(cloudUv2 * 2.25);
-    float cloudRaw = c1 * 0.66 + c2 * 0.34;
-    float cloudSmooth = smoothstep(0.42, 0.72, cloudRaw) * smoothstep(0.04, 0.32, cloudSampleSkyY);
-    float cloudPx = (floor(smoothstep(0.42, 0.72, cloudRaw) * 4.0 + skyBayerVal) / 4.0) * smoothstep(0.04, 0.32, cloudSampleSkyY);
+    vec2 cloudUv1 = vec2((cloudSampleUv.x - 0.5) * aspect * 0.72 - uTime * 0.019, cloudSampleSkyY * 1.65 + uScroll * 0.07);
+    vec2 cloudUv2 = vec2((cloudSampleUv.x - 0.5) * aspect * 0.48 - uTime * 0.011 + 4.2, cloudSampleSkyY * 1.28 - uScroll * 0.04);
+    float c1 = fbm(cloudUv1 * 1.35);
+    float c2 = fbm(cloudUv2 * 2.10);
+    float cloudRaw = c1 * 0.68 + c2 * 0.32;
+    float cloudFadeY = smoothstep(0.05, 0.34, cloudSampleSkyY);
+    float cloudSmooth = smoothstep(0.45, 0.66, cloudRaw) * cloudFadeY;
+    float cloudPx = (floor(smoothstep(0.45, 0.66, cloudRaw) * 4.0 + skyBayerVal) / 4.0) * cloudFadeY;
     float cloud = mix(cloudSmooth, cloudPx, pixelZone * 0.72);
 
-    vec2 sunDir2D = normalize(vec2(activeCelestialUv.x - cloudSampleUv.x, max(0.12, activeCelestialUv.y - cloudSampleUv.y)));
-    float litSample = fbm((cloudUv1 + sunDir2D * 0.035) * 1.45);
-    float cloudLit = clamp(0.56 + (c1 - litSample) * 4.4, 0.22, 1.0);
-    vec3 cloudShade = mix(uSkyMid, uCloudColor, 0.55);
+    vec2 sunDir2D = normalize(vec2(activeCelestialUv.x - cloudSampleUv.x, max(0.14, activeCelestialUv.y - cloudSampleUv.y)));
+    float litSample = fbm((cloudUv1 + sunDir2D * 0.04) * 1.35);
+    float cloudLit = clamp(0.58 + (c1 - litSample) * 5.2, 0.20, 1.0);
+    vec3 cloudShade = mix(uSkyMid * 0.90, uCloudColor, 0.42);
     float celDist = length(vec2((cloudSampleUv.x - activeCelestialUv.x) * aspect, cloudSampleUv.y - activeCelestialUv.y));
-    vec3 litCloud = mix(uCloudColor, activeBodyCol, exp(-celDist * 3.8) * 0.36);
+    vec3 litCloud = mix(uCloudColor, mix(vec3(1.0), activeBodyCol, 0.25), 0.36 + exp(-celDist * 3.8) * 0.32);
     vec3 cloudCol = mix(cloudShade, litCloud, cloudLit);
-    skyCol = mix(skyCol, cloudCol, cloud * uCloudAlpha);
+    skyCol = mix(skyCol, cloudCol, cloud * min(0.92, uCloudAlpha * 1.15));
 
     // 4. Craggy Pixel Mountains + Pines + Grassy Banks + Boulders + Water
     vec3 finalCol = skyCol;

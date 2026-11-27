@@ -6,6 +6,15 @@ import { ArrowRight } from "lucide-react";
 import { stagger } from "@/lib/motion";
 import { site, gmailComposeUrl } from "@/lib/data/site";
 import { AthulSignature } from "@/components/about/AthulSignature";
+import RotatingText from "@/components/ui/RotatingText";
+
+const SPECIALTIES = [
+  "Machine Learning",
+  "Deep Learning",
+  "LLMs",
+  "LLM Evals",
+  "Agentic AI",
+];
 
 function InlineChip({ children }: { children: React.ReactNode }) {
   return (
@@ -19,7 +28,7 @@ export function AboutSection() {
   return (
     <section
       id="about"
-      className="min-h-[85vh] sm:min-h-[94vh] flex flex-col justify-center pt-24 sm:pt-28 pb-12 sm:pb-20 scroll-mt-24"
+      className="min-h-screen flex flex-col justify-center pt-24 sm:pt-28 pb-16 sm:pb-24 scroll-mt-24"
     >
       <motion.div
         variants={stagger.container}
@@ -42,9 +51,20 @@ export function AboutSection() {
           <motion.p
             variants={stagger.item}
             data-wildlife-obstacle
-            className="text-[17px] sm:text-lg md:text-[1.3rem] text-[var(--sky-fg)] leading-snug tracking-tight font-medium"
+            className="text-[16px] sm:text-[17px] md:text-[1.15rem] text-[var(--sky-muted)] leading-snug tracking-tight font-normal flex flex-wrap items-center gap-x-1.5 gap-y-1"
           >
-            I build intelligent solutions that solve real-world problems and make technology feel more useful to people.
+            <span>I build cool stuff with</span>
+            <RotatingText
+              texts={SPECIALTIES}
+              mainClassName="inline-flex items-center font-normal text-[var(--sky-fg)]/85 overflow-hidden"
+              splitLevelClassName="overflow-hidden"
+              effect="slide"
+              blur={4}
+              staggerFrom="first"
+              staggerDuration={0.024}
+              rotationInterval={2300}
+              transition={{ type: "spring", damping: 26, stiffness: 320 }}
+            />
           </motion.p>
 
           <motion.p

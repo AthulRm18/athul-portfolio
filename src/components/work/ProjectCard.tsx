@@ -55,20 +55,14 @@ export function ProjectCard({ project }: ProjectCardProps) {
             {project.hook}
           </p>
 
-          <span
-            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[12.5px] font-semibold shadow-sm transition-all duration-300 group-hover:opacity-90"
-            style={{
-              backgroundColor: "var(--sky-accent)",
-              color: "var(--sky-accent-fg)",
-            }}
-          >
+          <span className="mt-2 inline-flex w-fit items-center gap-2 rounded-full border border-[var(--sky-border-strong)] bg-[var(--sky-chip)] px-4 py-2 text-[12.5px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-all duration-300 group-hover:bg-[var(--sky-card-hover)]">
             Read more
             <svg
               className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
-              strokeWidth="2.5"
+              strokeWidth="2"
             >
               <path
                 strokeLinecap="round"
