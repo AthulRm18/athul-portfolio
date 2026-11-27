@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Copy, Send, X } from "lucide-react";
+import { Check, Copy, Loader2, Send, X } from "lucide-react";
 import { site, gmailComposeUrl } from "@/lib/data/site";
 import FadeContent from "@/components/ui/FadeContent";
 
@@ -236,35 +236,76 @@ export function ContactSection() {
               </div>
 
               <div className="mt-4 flex justify-end">
-                <button
+                <motion.button
                   type="submit"
+                  whileTap={status === "idle" ? { scale: 0.96 } : undefined}
                   disabled={status === "sending" || status === "sent"}
-                  className={`inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-semibold shadow-sm transition-all duration-200 cursor-pointer ${
-                    status === "sent"
-                      ? "bg-emerald-500/20 border border-emerald-400/40 text-emerald-500"
-                      : status === "error"
-                        ? "bg-red-500/20 border border-red-400/40 text-red-500"
-                        : "hover:opacity-90"
-                  } disabled:opacity-60 disabled:cursor-not-allowed`}
-                  style={
-                    status === "idle" || status === "sending"
-                      ? {
-                          backgroundColor: "var(--sky-accent)",
-                          color: "var(--sky-accent-fg)",
-                        }
-                      : undefined
-                  }
+                  className={`group inline-flex items-center justify-center gap-2 rounded-full border px-5 py-2 text-xs font-medium backdrop-blur-md shadow-sm transition-all duration-300 cursor-pointer ${
+                    status === "error"
+                      ? "border-red-500/40 bg-red-500/15 text-[var(--sky-fg)]"
+                      : "border-[var(--sky-border-strong)] bg-[var(--sky-chip)] text-[var(--sky-fg)] hover:bg-[var(--sky-card-hover)]"
+                  } ${
+                    status === "sending"
+                      ? "opacity-75 cursor-wait"
+                      : status === "sent"
+                        ? "cursor-default"
+                        : ""
+                  }`}
                 >
-                  {status === "sending" && "Sending..."}
-                  {status === "idle" && (
-                    <>
-                      <Send className="w-3.5 h-3.5" />
-                      Send message
-                    </>
-                  )}
-                  {status === "sent" && "Message sent!"}
-                  {status === "error" && "Error — try again"}
-                </button>
+                  <AnimatePresence mode="wait" initial={false}>
+                    {status === "sending" && (
+                      <motion.span
+                        key="sending"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.16 }}
+                        className="inline-flex items-center gap-2"
+                      >
+                        <Loader2 className="w-3.5 h-3.5 animate-spin opacity-80" />
+                        <span>Sending...</span>
+                      </motion.span>
+                    )}
+
+                    {status === "idle" && (
+                      <motion.span
+                        key="idle"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.16 }}
+                        className="inline-flex items-center gap-2"
+                      >
+                        <Send className="w-3.5 h-3.5 opacity-80 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        <span>Send message</span>
+                      </motion.span>
+                    )}
+
+                    {status === "sent" && (
+                      <motion.span
+                        key="sent"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                      >
+                        Message sent
+                      </motion.span>
+                    )}
+
+                    {status === "error" && (
+                      <motion.span
+                        key="error"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        className="inline-flex items-center gap-1.5"
+                      >
+                        <span>Couldn&apos;t send — try again</span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
               </div>
             </motion.form>
           )}
