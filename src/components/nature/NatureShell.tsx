@@ -12,7 +12,7 @@ function NatureSurface({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={atmosphere.cssVars as CSSProperties}
-      className="sky-surface relative min-h-screen overflow-x-hidden transition-colors duration-500"
+      className="sky-surface relative min-h-screen overflow-x-clip transition-colors duration-500"
     >
       <NatureScene />
       <Header nature />

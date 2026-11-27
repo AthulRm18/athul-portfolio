@@ -88,7 +88,7 @@ const skillCategories: SkillCategory[] = [
 
 export function SkillsSection() {
   return (
-    <section id="skills" className="py-12 sm:py-16 md:py-24 scroll-mt-24">
+    <section id="skills" className="pt-2 pb-[22vh] sm:pt-4 sm:pb-[26vh] md:pt-6 md:pb-[28vh] scroll-mt-24">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -109,12 +109,12 @@ export function SkillsSection() {
           viewport={{ once: true }}
           transition={{ ...transition.medium, delay: 0.08 }}
           data-wildlife-obstacle
-          className="w-full rounded-2xl border border-[var(--sky-border)] bg-[var(--sky-card)] backdrop-blur-md divide-y divide-[var(--sky-border)]"
+          className="w-full space-y-5 sm:space-y-6"
         >
           {skillCategories.map((category) => (
             <div
               key={category.title}
-              className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 px-5 py-4 sm:px-7 sm:py-5"
+              className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6"
             >
               <span className="sm:w-40 shrink-0 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--sky-dim)]">
                 {category.title}
@@ -124,7 +124,7 @@ export function SkillsSection() {
                 {category.skills.map((skill) => (
                   <span
                     key={skill.name}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[var(--sky-border)] bg-[var(--sky-chip)] px-3 py-1.5 text-[13px] font-medium text-[var(--sky-fg)] transition-colors hover:border-[var(--sky-border-strong)] hover:bg-[var(--sky-card-hover)]"
+                    className="inline-flex items-center gap-2 rounded-lg border border-[var(--sky-border)] bg-[var(--sky-chip)] px-3 py-1.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-colors hover:border-[var(--sky-border-strong)] hover:bg-[var(--sky-card-hover)]"
                   >
                     {skill.icon}
                     <span>{skill.name}</span>

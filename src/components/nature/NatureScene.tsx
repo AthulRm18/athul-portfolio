@@ -31,6 +31,7 @@ interface BoatAgent {
   speed: number;
   scale: number;
   dir: 1 | -1;
+  silhouette?: boolean;
 }
 
 function steerAvoidObstacles(
@@ -76,45 +77,70 @@ function steerAvoidObstacles(
   return { ax, ay };
 }
 
+// 6 anatomical pixel-art coastal gull wingstroke frames (facing left; flipped cleanly when flying right)
 const BIRD_FRAMES: string[][] = [
+  // 0: High apex upstroke
   [
-    "......XX........",
+    ".......XX.......",
+    "......XBBX......",
     ".....XBBX.......",
     "....XBBX........",
-    "...XBBX.........",
-    "..XXBX..........",
-    "YXBBBXXXX.......",
-    ".XLLLLBXXX......",
+    "...XXBX.........",
+    "YXBBBXXXXX......",
+    ".XLLLLBXXXX.....",
     "...XXXXBBX......",
-    ".......XBX......",
+    ".......XX.......",
   ],
+  // 1: High-mid downstroke
   [
     "....XXX.........",
     "...XBBBX........",
-    "YXBBBBBBXXXX....",
-    ".XLLLLLLBXXX....",
+    "..XXBBBXX.......",
+    "YXBBBBBBBXXX....",
+    ".XLLLLLLBXXXX...",
     "...XXBBXXXX.....",
-    "....XBBX........",
-    ".....XX.........",
+    ".....XXX........",
   ],
+  // 2: Wide spread level wingbeat
   [
-    "YXBBBBXXXX......",
-    ".XLLLLBXXX......",
-    "...XXBBX........",
-    "....XBBX........",
-    "...XBBX.........",
-    "..XBBX..........",
-    "..XXX...........",
-  ],
-  [
-    "....XXXX........",
-    "..XXBBBBXXXX....",
-    "YXLLLLLLBXXX....",
-    "..XXXXXBBXX.....",
+    "..XXXX..........",
+    ".XBBBBXX........",
+    "YXLLLLLBXXXX....",
+    "..XXXXXBBXXXX...",
     "......XBBX......",
     ".......XX.......",
   ],
+  // 3: Deep power downstroke
+  [
+    "YXBBBBXXXX......",
+    ".XLLLLBXXXX.....",
+    "...XXBBXXXX.....",
+    "....XBBX........",
+    "...XBBX.........",
+    "..XBBX..........",
+    "..XX............",
+  ],
+  // 4: Low recovery tuck
+  [
+    ".YXBBBXXXX......",
+    "..XLLLBXXXX.....",
+    "....XXBBXX......",
+    ".....XBBX.......",
+    "....XBBX........",
+    "....XXX.........",
+  ],
+  // 5: Graceful soaring glide arc
+  [
+    "...XXX...XXX....",
+    "..XBBBX.XBBX....",
+    "YXLLLLLBXXXX....",
+    "..XXXXXXBBX.....",
+    "........XX......",
+  ],
 ];
+
+// Asymmetric wingstroke cycle: fast downstroke (0->1->2->3), smooth lift recovery (4->1)
+const WINGBEAT_CYCLE = [0, 1, 2, 3, 4, 1];
 
 function drawPixelBird(
   ctx: CanvasRenderingContext2D,
@@ -127,18 +153,26 @@ function drawPixelBird(
   if (fade <= 0.02) return;
   const heading = Math.atan2(bird.vy, bird.vx);
   const facingRight = Math.abs(heading) <= Math.PI * 0.5;
+  const climbPitch = Math.atan2(bird.vy, Math.abs(bird.vx)) * 0.38;
   const p = Math.max(1.5, Math.round(2 * bird.scale * 10) / 10);
 
-  const frameIdx = bird.gliding
-    ? 3
-    : Math.floor(((bird.flapPhase / (Math.PI * 2)) % 1) * 3);
-  const sprite = BIRD_FRAMES[Math.max(0, Math.min(3, frameIdx))];
+  let frameIdx = 5;
+  if (!bird.gliding) {
+    const phaseNorm = (bird.flapPhase / (Math.PI * 2)) % 1;
+    // Slight ease toward power downstroke
+    const easedPhase = Math.pow(phaseNorm < 0 ? phaseNorm + 1 : phaseNorm, 0.88);
+    const step = Math.floor(easedPhase * WINGBEAT_CYCLE.length) % WINGBEAT_CYCLE.length;
+    frameIdx = WINGBEAT_CYCLE[step];
+  }
+
+  const sprite = BIRD_FRAMES[frameIdx];
   const rows = sprite.length;
   const cols = sprite[0].length;
 
   ctx.save();
   ctx.translate(Math.round(bird.x), Math.round(bird.y));
   if (facingRight) ctx.scale(-1, 1);
+  ctx.rotate(-climbPitch);
   ctx.globalAlpha = bird.alpha * fade;
 
   const ox = -(cols * p) * 0.5;
@@ -175,10 +209,11 @@ function drawBoatDevSailboat(
   bandMid: string,
   bandBase: string,
   time: number,
-  alpha: number
+  alpha: number,
+  minPixel = 3
 ) {
   if (alpha <= 0.02) return;
-  const p = Math.max(3, Math.round(3.5 * scale));
+  const p = Math.max(minPixel, Math.round(3.5 * scale));
   const px = Math.round(x / p) * p;
   const py = Math.round(y / p) * p;
 
@@ -343,7 +378,7 @@ export function NatureScene() {
       const goRight = i % 2 === 0;
       return {
         x: Math.random() * width,
-        y: height * (0.12 + (i / birdCount) * 0.45),
+        y: height * (0.20 + (i / birdCount) * 0.36),
         vx: (goRight ? 1 : -1) * (38 + Math.random() * 22),
         vy: (Math.random() - 0.5) * 9,
         scale: baseScale + (i % 3) * 0.14,
@@ -355,9 +390,10 @@ export function NatureScene() {
     });
 
     const boats: BoatAgent[] = [
-      { xRatio: 0.36, depth: 0.16, speed: 0.0028, scale: 0.54, dir: 1 },
-      { xRatio: 0.58, depth: 0.36, speed: 0.0038, scale: 0.84, dir: -1 },
-      { xRatio: 0.47, depth: 0.58, speed: 0.0046, scale: 1.18, dir: 1 },
+      { xRatio: 0.51, depth: 0.06, speed: 0.0010, scale: 0.34, dir: -1, silhouette: true },
+      { xRatio: 0.38, depth: 0.17, speed: 0.0019, scale: 0.58, dir: 1 },
+      { xRatio: 0.59, depth: 0.38, speed: 0.0025, scale: 0.86, dir: -1 },
+      { xRatio: 0.48, depth: 0.59, speed: 0.0031, scale: 1.12, dir: 1 },
     ];
 
     let scrollTarget = 0;
@@ -512,9 +548,9 @@ export function NatureScene() {
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, width, height);
 
-      const footerReveal = THREE.MathUtils.smoothstep(scrollCurrent, 0.46, 0.99);
-      const footerOpacity = THREE.MathUtils.smoothstep(scrollCurrent, 0.42, 0.68);
-      const horizonNormY = THREE.MathUtils.lerp(-0.34, 0.34, footerReveal);
+      const footerReveal = THREE.MathUtils.smoothstep(scrollCurrent, 0.86, 0.985);
+      const footerOpacity = THREE.MathUtils.smoothstep(scrollCurrent, 0.85, 0.92);
+      const horizonNormY = THREE.MathUtils.lerp(-0.34, 0.37, footerReveal);
       const horizonScreenY = (1 - horizonNormY) * height;
 
       const rgb = (c: { r: number; g: number; b: number }) =>
@@ -547,7 +583,7 @@ export function NatureScene() {
             ? 2.0 + Math.random() * 3.0
             : 1.4 + Math.random() * 2.0;
         }
-        b.flapPhase += dt * motionScale * (b.gliding ? 0.3 : 1.9);
+        b.flapPhase += dt * motionScale * (b.gliding ? 0.25 : 2.35);
 
         const steer = steerAvoidObstacles(
           b.x,
@@ -571,8 +607,8 @@ export function NatureScene() {
         }
 
         let boundAy = 0;
-        if (b.y < 52) boundAy += 65;
-        if (b.y > skyCeilingBottom) boundAy -= 110;
+        if (b.y < 98) boundAy += 135;
+        if (b.y > skyCeilingBottom) boundAy -= 115;
 
         b.vx += (steer.ax + curAx) * dt * motionScale;
         b.vy += (steer.ay + curAy + boundAy) * dt * motionScale;
@@ -584,7 +620,7 @@ export function NatureScene() {
         b.vy *= 1 - Math.min(0.4, dt * 0.7);
 
         b.x += b.vx * dt * motionScale;
-        b.y += b.vy * dt * motionScale;
+        b.y = Math.max(82, b.y + b.vy * dt * motionScale);
 
         if (b.x < -50) b.x = width + 45;
         if (b.x > width + 50) b.x = -45;
@@ -606,6 +642,10 @@ export function NatureScene() {
         const bandMid = rgb(mix(atmo.sunColor, atmo.seaShallow, 0.42));
         const bandBase = rgb(mix(atmo.seaShallow, atmo.silhouette, 0.32));
 
+        const distantSilCol = rgb(
+          mix(atmo.silhouette, atmo.seaShallow, 0.36)
+        );
+
         const waterHeight = Math.max(28, height - horizonScreenY);
         for (const boat of boats) {
           boat.xRatio += boat.dir * boat.speed * dt * motionScale;
@@ -621,21 +661,38 @@ export function NatureScene() {
           const by =
             horizonScreenY +
             waterHeight * boat.depth +
-            Math.sin(simTime * 1.4 + bx * 0.02) * 1.5;
+            Math.sin(simTime * 1.4 + bx * 0.02) * (boat.silhouette ? 0.6 : 1.5);
 
-          drawBoatDevSailboat(
-            ctx,
-            bx,
-            by,
-            boat.dir,
-            boat.scale * (width < 640 ? 0.8 : 1.0),
-            darkShadow,
-            bandTop,
-            bandMid,
-            bandBase,
-            simTime,
-            footerOpacity
-          );
+          if (boat.silhouette) {
+            drawBoatDevSailboat(
+              ctx,
+              bx,
+              by,
+              boat.dir,
+              boat.scale * (width < 640 ? 0.8 : 1.0),
+              distantSilCol,
+              distantSilCol,
+              distantSilCol,
+              distantSilCol,
+              simTime,
+              footerOpacity * 0.85,
+              1.6
+            );
+          } else {
+            drawBoatDevSailboat(
+              ctx,
+              bx,
+              by,
+              boat.dir,
+              boat.scale * (width < 640 ? 0.8 : 1.0),
+              darkShadow,
+              bandTop,
+              bandMid,
+              bandBase,
+              simTime,
+              footerOpacity
+            );
+          }
         }
       }
     }
