@@ -372,3 +372,67 @@
   --sky-stripe: rgba(255, 255, 255, 0.1);
   color: var(--sky-fg);
 }
+
+/* Crisp stepped 4-frame wingbeat animation for PixelBird (up -> mid -> down -> mid) */
+@keyframes bird-flap-up {
+  0% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bird-flap-mid {
+  0%,
+  50%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+}
+
+@keyframes bird-flap-down {
+  0%,
+  75%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.bird-wing-up {
+  animation-name: bird-flap-up;
+  animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite;
+}
+
+.bird-wing-mid {
+  animation-name: bird-flap-mid;
+  animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite;
+}
+
+.bird-wing-down {
+  animation-name: bird-flap-down;
+  animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bird-wing-up,
+  .bird-wing-down {
+    animation: none;
+    opacity: 0;
+  }
+  .bird-wing-mid {
+    animation: none;
+    opacity: 1;
+  }
+}

@@ -257,7 +257,7 @@ export const skyFragmentShader = /* glsl */ `
     vec2 skyBayerCell = floor(gl_FragCoord.xy / skyPx);
     float skyBayerVal = bayer4x4(skyBayerCell);
 
-    // Rich pixel dithering above the horizon slowly fading into smooth upper sky
+    // Rich Bayer pixel dithering in coastal footer blending cleanly upward into silky sky
     float pixelZone = footerReveal * smoothstep(0.95, 0.50, exactUv.y);
     vec2 uv = pxUv;
 
@@ -334,17 +334,26 @@ export const skyFragmentShader = /* glsl */ `
     }
 
     // 3. Visible Soft Volumetric Cumulus Clouds Slowly Drifting Across the Sky
-    vec2 cloudSampleUv = mix(exactUv, skyPxUv, pixelZone);
-    float cloudSampleSkyY = mix(smoothSkyY, pxSkyY, pixelZone);
-    vec2 cloudUv1 = vec2((cloudSampleUv.x - 0.5) * aspect * 0.72 - uTime * 0.019, cloudSampleSkyY * 1.65 + uScroll * 0.07);
-    vec2 cloudUv2 = vec2((cloudSampleUv.x - 0.5) * aspect * 0.48 - uTime * 0.011 + 4.2, cloudSampleSkyY * 1.28 - uScroll * 0.04);
-    float c1 = fbm(cloudUv1 * 1.35);
-    float c2 = fbm(cloudUv2 * 2.10);
-    float cloudRaw = c1 * 0.68 + c2 * 0.32;
-    float cloudFadeY = smoothstep(0.05, 0.34, cloudSampleSkyY);
-    float cloudSmooth = smoothstep(0.45, 0.66, cloudRaw) * cloudFadeY;
-    float cloudPx = (floor(smoothstep(0.45, 0.66, cloudRaw) * 4.0 + skyBayerVal) / 4.0) * cloudFadeY;
+    float cloudFadeY = smoothstep(0.05, 0.34, smoothSkyY);
+    vec2 cloudSmoothUv1 = vec2((exactUv.x - 0.5) * aspect * 0.72 - uTime * 0.019, smoothSkyY * 1.65 + uScroll * 0.07);
+    vec2 cloudSmoothUv2 = vec2((exactUv.x - 0.5) * aspect * 0.48 - uTime * 0.011 + 4.2, smoothSkyY * 1.28 - uScroll * 0.04);
+    float c1Smooth = fbm(cloudSmoothUv1 * 1.35);
+    float c2Smooth = fbm(cloudSmoothUv2 * 2.10);
+    float cloudSmoothRaw = c1Smooth * 0.68 + c2Smooth * 0.32;
+    float cloudSmooth = smoothstep(0.45, 0.66, cloudSmoothRaw) * cloudFadeY;
+
+    float pxCloudFadeY = smoothstep(0.05, 0.34, pxSkyY);
+    vec2 cloudPxUv1 = vec2((skyPxUv.x - 0.5) * aspect * 0.72 - uTime * 0.019, pxSkyY * 1.65 + uScroll * 0.07);
+    vec2 cloudPxUv2 = vec2((skyPxUv.x - 0.5) * aspect * 0.48 - uTime * 0.011 + 4.2, pxSkyY * 1.28 - uScroll * 0.04);
+    float c1Px = fbm(cloudPxUv1 * 1.35);
+    float c2Px = fbm(cloudPxUv2 * 2.10);
+    float cloudPxRaw = c1Px * 0.68 + c2Px * 0.32;
+    float cloudPx = (floor(smoothstep(0.45, 0.66, cloudPxRaw) * 4.0 + skyBayerVal) / 4.0) * pxCloudFadeY;
+
     float cloud = mix(cloudSmooth, cloudPx, pixelZone * 0.72);
+    float c1 = mix(c1Smooth, c1Px, pixelZone);
+    vec2 cloudSampleUv = mix(exactUv, skyPxUv, pixelZone);
+    vec2 cloudUv1 = mix(cloudSmoothUv1, cloudPxUv1, pixelZone);
 
     vec2 sunDir2D = normalize(vec2(activeCelestialUv.x - cloudSampleUv.x, max(0.14, activeCelestialUv.y - cloudSampleUv.y)));
     float litSample = fbm((cloudUv1 + sunDir2D * 0.04) * 1.35);

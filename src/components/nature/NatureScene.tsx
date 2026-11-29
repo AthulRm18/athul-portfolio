@@ -6,25 +6,6 @@ import { useNatureTheme } from "./NatureThemeContext";
 import type { SkyAtmosphere } from "./skyAtmosphere";
 import { skyFragmentShader, skyVertexShader } from "./natureShaders";
 
-interface ObstacleBox {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-interface BirdAgent {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  scale: number;
-  flapPhase: number;
-  glideTimer: number;
-  gliding: boolean;
-  alpha: number;
-}
-
 interface BoatAgent {
   xRatio: number;
   depth: number;
@@ -34,167 +15,171 @@ interface BoatAgent {
   silhouette?: boolean;
 }
 
-function steerAvoidObstacles(
-  x: number,
-  y: number,
-  vx: number,
-  vy: number,
-  obstacles: ObstacleBox[],
-  margin: number
-): { ax: number; ay: number } {
-  let ax = 0;
-  let ay = 0;
-  const lookAheadX = x + vx * 0.45;
-  const lookAheadY = y + vy * 0.45;
-
-  for (let i = 0; i < obstacles.length; i++) {
-    const b = obstacles[i];
-    const exL = b.left - margin;
-    const exR = b.right + margin;
-    const exT = b.top - margin;
-    const exB = b.bottom + margin;
-
-    const inside =
-      (x > exL && x < exR && y > exT && y < exB) ||
-      (lookAheadX > exL && lookAheadX < exR && lookAheadY > exT && lookAheadY < exB);
-
-    if (inside) {
-      const cx = (b.left + b.right) * 0.5;
-      const cy = (b.top + b.bottom) * 0.5;
-      let dx = x - cx;
-      let dy = y - cy;
-      const len = Math.hypot(dx, dy) || 1;
-      dx /= len;
-      dy /= len;
-
-      if (y < cy + (b.bottom - b.top) * 0.35) {
-        dy -= 0.95;
-      }
-      ax += dx * 210;
-      ay += dy * 210;
-    }
-  }
-  return { ax, ay };
+interface DolphinAgent {
+  originXRatio: number;
+  arcSpanRatio: number;
+  depth: number;
+  dir: 1 | -1;
+  state: "waiting" | "jumping";
+  timer: number;
+  duration: number;
+  peakHeight: number;
+  exitSplashed: boolean;
+  entrySplashed: boolean;
 }
 
-// 6 anatomical pixel-art coastal gull wingstroke frames (facing left; flipped cleanly when flying right)
-const BIRD_FRAMES: string[][] = [
-  // 0: High apex upstroke
+interface SplashDroplet {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  surfaceY: number;
+  p: number;
+  life: number;
+  maxLife: number;
+}
+
+interface WaterRipple {
+  x: number;
+  surfaceY: number;
+  p: number;
+  life: number;
+  maxLife: number;
+}
+
+interface DolphinPalette {
+  outline: string;
+  highlight: string;
+  mid: string;
+  dark: string;
+  belly: string;
+  eye: string;
+}
+
+// Pure orthogonal 22x14 pixel-art dolphin poses (facing right) — never rotated via float matrices
+// so every sprite texel stays razor-sharp, using selective 1px shading instead of heavy black outlines:
+// H = sunlit dorsal highlight, M = cerulean back, D = deeper flank/fin blue, W = pale silver belly,
+// K = selective 1px underside outline, E = small dark eye
+const DOLPHIN_FRAMES: readonly (readonly string[])[] = [
+  // 0: Breaching Ascent (smoothly angled up-right out of the water)
   [
-    ".......XX.......",
-    "......XBBX......",
-    ".....XBBX.......",
-    "....XBBX........",
-    "...XXBX.........",
-    "YXBBBXXXXX......",
-    ".XLLLLBXXXX.....",
-    "...XXXXBBX......",
-    ".......XX.......",
+    "..............HHH.....",
+    ".............HHMMH....",
+    "......HH....HMMEMMMH..",
+    "......KMH..HMMMWWMMMM.",
+    "......KMMMHMMMMWWKKKK.",
+    ".....KMMMMMMMWWWK.....",
+    "....KMMMMMMWWWKMK.....",
+    "...KMMMMMWWWK.KK......",
+    "..KMMMMMWWK...........",
+    ".KDDMMWWK.............",
+    ".KDDMMK...............",
+    "KMDKDK................",
+    "KK..KK................",
+    "......................",
   ],
-  // 1: High-mid downstroke
+  // 1: Iconic Arched Crest (graceful leap arch above waves)
   [
-    "....XXX.........",
-    "...XBBBX........",
-    "..XXBBBXX.......",
-    "YXBBBBBBBXXX....",
-    ".XLLLLLLBXXXX...",
-    "...XXBBXXXX.....",
-    ".....XXX........",
+    "......................",
+    ".......HHH............",
+    ".......KMMH...........",
+    "......KKMMMK..HHHH....",
+    ".....KMMMHHHMMMMMMH...",
+    "....KMMMMMMMMEMMMMH...",
+    "...KMMMMMWWWMMMWWMMMM.",
+    "..KMMMWWWKKKKMMWKKKK..",
+    "..KMMWK.....KMMK......",
+    ".KDDMK.......KK.......",
+    ".KDDMK................",
+    "KMDKDK................",
+    "KK..KK................",
+    "......................",
   ],
-  // 2: Wide spread level wingbeat
+  // 2: Dive Entry (smoothly curved headfirst entry back into water, zero neck gap)
   [
-    "..XXXX..........",
-    ".XBBBBXX........",
-    "YXLLLLLBXXXX....",
-    "..XXXXXBBXXXX...",
-    "......XBBX......",
-    ".......XX.......",
-  ],
-  // 3: Deep power downstroke
-  [
-    "YXBBBBXXXX......",
-    ".XLLLLBXXXX.....",
-    "...XXBBXXXX.....",
-    "....XBBX........",
-    "...XBBX.........",
-    "..XBBX..........",
-    "..XX............",
-  ],
-  // 4: Low recovery tuck
-  [
-    ".YXBBBXXXX......",
-    "..XLLLBXXXX.....",
-    "....XXBBXX......",
-    ".....XBBX.......",
-    "....XBBX........",
-    "....XXX.........",
-  ],
-  // 5: Graceful soaring glide arc
-  [
-    "...XXX...XXX....",
-    "..XBBBX.XBBX....",
-    "YXLLLLLBXXXX....",
-    "..XXXXXXBBX.....",
-    "........XX......",
+    "KK..KK................",
+    "KDMKDK................",
+    ".KDDMK..HHH...........",
+    "..KMMMK.KMMH..........",
+    "...KMMHHHMMMH.........",
+    "....KMMMMMMMMH........",
+    ".....KMWWMMMMMH.......",
+    "......KMWWWMMMMH......",
+    ".......KMMWWMMMEMH....",
+    "........KMWWWMMMMMH...",
+    ".........KDMKWWMMMMK..",
+    "..........KKKWMMMMK...",
+    ".............KKMMK....",
+    "...............KK.....",
   ],
 ];
 
-// Asymmetric wingstroke cycle: fast downstroke (0->1->2->3), smooth lift recovery (4->1)
-const WINGBEAT_CYCLE = [0, 1, 2, 3, 4, 1];
-
-function drawPixelBird(
+function drawPixelDolphin(
   ctx: CanvasRenderingContext2D,
-  bird: BirdAgent,
-  darkColor: string,
-  lightColor: string,
-  beakColor: string,
-  fade: number
+  x: number,
+  y: number,
+  surfaceY: number,
+  dir: 1 | -1,
+  frameIdx: 0 | 1 | 2,
+  p: number,
+  palette: DolphinPalette,
+  alpha: number,
+  scratchCanvas: HTMLCanvasElement
 ) {
-  if (fade <= 0.02) return;
-  const heading = Math.atan2(bird.vy, bird.vx);
-  const facingRight = Math.abs(heading) <= Math.PI * 0.5;
-  const climbPitch = Math.atan2(bird.vy, Math.abs(bird.vx)) * 0.38;
-  const p = Math.max(1.5, Math.round(2 * bird.scale * 10) / 10);
-
-  let frameIdx = 5;
-  if (!bird.gliding) {
-    const phaseNorm = (bird.flapPhase / (Math.PI * 2)) % 1;
-    // Slight ease toward power downstroke
-    const easedPhase = Math.pow(phaseNorm < 0 ? phaseNorm + 1 : phaseNorm, 0.88);
-    const step = Math.floor(easedPhase * WINGBEAT_CYCLE.length) % WINGBEAT_CYCLE.length;
-    frameIdx = WINGBEAT_CYCLE[step];
-  }
-
-  const sprite = BIRD_FRAMES[frameIdx];
+  if (alpha <= 0.02) return;
+  const sprite = DOLPHIN_FRAMES[frameIdx];
   const rows = sprite.length;
   const cols = sprite[0].length;
+  const sctx = scratchCanvas.getContext("2d");
+  if (!sctx) return;
 
-  ctx.save();
-  ctx.translate(Math.round(bird.x), Math.round(bird.y));
-  if (facingRight) ctx.scale(-1, 1);
-  ctx.rotate(-climbPitch);
-  ctx.globalAlpha = bird.alpha * fade;
+  if (scratchCanvas.width < cols) scratchCanvas.width = cols;
+  if (scratchCanvas.height < rows) scratchCanvas.height = rows;
+  sctx.clearRect(0, 0, cols, rows);
 
-  const ox = -(cols * p) * 0.5;
-  const oy = -(rows * p) * 0.5;
+  const colorMap: Record<string, string> = {
+    K: palette.outline,
+    H: palette.highlight,
+    M: palette.mid,
+    D: palette.dark,
+    W: palette.belly,
+    E: palette.eye,
+  };
 
   for (let r = 0; r < rows; r++) {
-    const line = sprite[r];
+    const row = sprite[r];
     for (let c = 0; c < cols; c++) {
-      const ch = line[c];
+      const ch = row[c];
       if (ch === ".") continue;
-      if (ch === "X" || ch === "B") ctx.fillStyle = darkColor;
-      else if (ch === "L") ctx.fillStyle = lightColor;
-      else if (ch === "Y") ctx.fillStyle = beakColor;
-      ctx.fillRect(
-        Math.round(ox + c * p),
-        Math.round(oy + r * p),
-        Math.ceil(p),
-        Math.ceil(p)
-      );
+      sctx.fillStyle = colorMap[ch] ?? palette.outline;
+      sctx.fillRect(c, r, 1, 1);
     }
   }
 
+  const dw = cols * p;
+  const dh = rows * p;
+
+  ctx.save();
+  // Clip cleanly at this dolphin's depth waterline so entry & exit submerge smoothly
+  ctx.beginPath();
+  ctx.rect(0, 0, ctx.canvas.width, Math.round(surfaceY + 1));
+  ctx.clip();
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = alpha;
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(dir, 1);
+  ctx.drawImage(
+    scratchCanvas,
+    0,
+    0,
+    cols,
+    rows,
+    Math.round(-dw * 0.5),
+    Math.round(-dh * 0.5),
+    dw,
+    dh
+  );
   ctx.restore();
 }
 
@@ -349,6 +334,9 @@ export function NatureScene() {
     scene.add(new THREE.Mesh(quadGeom, quadMat));
 
     const ctx = overlayCanvas.getContext("2d");
+    const dolphinScratchCanvas = document.createElement("canvas");
+    dolphinScratchCanvas.width = 24;
+    dolphinScratchCanvas.height = 16;
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = initDpr;
@@ -372,23 +360,6 @@ export function NatureScene() {
     }
     resize();
 
-    const birdCount = width < 640 ? 3 : 5;
-    const baseScale = width < 640 ? 0.65 : 0.85;
-    const birds: BirdAgent[] = Array.from({ length: birdCount }, (_, i) => {
-      const goRight = i % 2 === 0;
-      return {
-        x: Math.random() * width,
-        y: height * (0.20 + (i / birdCount) * 0.36),
-        vx: (goRight ? 1 : -1) * (38 + Math.random() * 22),
-        vy: (Math.random() - 0.5) * 9,
-        scale: baseScale + (i % 3) * 0.14,
-        flapPhase: Math.random() * Math.PI * 2,
-        glideTimer: 1.8 + Math.random() * 3.2,
-        gliding: i % 2 === 0,
-        alpha: 0.72 + (i % 3) * 0.1,
-      };
-    });
-
     const boats: BoatAgent[] = [
       { xRatio: 0.51, depth: 0.06, speed: 0.0010, scale: 0.34, dir: -1, silhouette: true },
       { xRatio: 0.38, depth: 0.17, speed: 0.0019, scale: 0.58, dir: 1 },
@@ -396,35 +367,25 @@ export function NatureScene() {
       { xRatio: 0.48, depth: 0.59, speed: 0.0031, scale: 1.12, dir: 1 },
     ];
 
+    const dolphinDepths = [0.15, 0.27, 0.44, 0.62];
+    const dolphins: DolphinAgent[] = dolphinDepths.map((depth, i) => ({
+      originXRatio: 0.22 + ((i * 0.19) % 0.56),
+      arcSpanRatio: 0.055 + depth * 0.05,
+      depth,
+      dir: i % 2 === 0 ? 1 : -1,
+      state: "waiting",
+      timer: 1.2 + i * 3.1 + Math.random() * 1.4,
+      duration: 2.35 + depth * 0.55,
+      peakHeight: 16 + depth * 36,
+      exitSplashed: false,
+      entrySplashed: false,
+    }));
+    const splashes: SplashDroplet[] = [];
+    const ripples: WaterRipple[] = [];
+
     let scrollTarget = 0;
     let scrollCurrent = 0;
-    let mouseX = -999;
-    let mouseY = -999;
     let mouseActiveTarget = 0;
-    let obstacles: ObstacleBox[] = [];
-    let lastObstacleScan = 0;
-
-    function scanObstacles() {
-      const els = document.querySelectorAll("[data-wildlife-obstacle]");
-      const boxes: ObstacleBox[] = [];
-      els.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (
-          rect.width > 0 &&
-          rect.height > 0 &&
-          rect.bottom > -40 &&
-          rect.top < height + 40
-        ) {
-          boxes.push({
-            left: rect.left,
-            top: rect.top,
-            right: rect.right,
-            bottom: rect.bottom,
-          });
-        }
-      });
-      obstacles = boxes;
-    }
 
     function updateScroll() {
       const maxScroll = Math.max(
@@ -435,20 +396,15 @@ export function NatureScene() {
     }
 
     function handlePointerMove(e: PointerEvent) {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
       mouseActiveTarget = 1;
       uniforms.uMouse.value.set(e.clientX / width, 1 - e.clientY / height);
     }
 
     function handlePointerLeave() {
-      mouseX = -999;
-      mouseY = -999;
       mouseActiveTarget = 0;
     }
 
     updateScroll();
-    scanObstacles();
     window.addEventListener("resize", resize);
     window.addEventListener("scroll", updateScroll, { passive: true });
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
@@ -468,11 +424,6 @@ export function NatureScene() {
       updateScroll();
       scrollCurrent += (scrollTarget - scrollCurrent) * Math.min(1, dt * 7.5);
       setScrollProximityRef.current(scrollCurrent);
-
-      if (performance.now() - lastObstacleScan > 110) {
-        scanObstacles();
-        lastObstacleScan = performance.now();
-      }
 
       renderer.getDrawingBufferSize(uniforms.uResolution.value);
 
@@ -567,74 +518,9 @@ export function NatureScene() {
         b: a.b + (b.b - a.b) * t,
       });
 
-      const birdDark = atmo.isDayTextDark
-        ? rgb(mix(atmo.silhouette, { r: 0.08, g: 0.12, b: 0.2 }, 0.6))
-        : rgb(mix(atmo.silhouette, { r: 0.72, g: 0.82, b: 0.98 }, 0.35));
-      const birdLight = rgb(mix(atmo.skyHorizon, atmo.sunColor, 0.45));
-      const birdBeak = rgb(mix(atmo.sunGlow, { r: 0.95, g: 0.72, b: 0.3 }, 0.6));
-
-      // ── Crisp Pixel-Art Birds ───────────────────────────────────────
-      const skyCeilingBottom = Math.min(height * 0.84, horizonScreenY - 30);
-      for (const b of birds) {
-        b.glideTimer -= dt * motionScale;
-        if (b.glideTimer <= 0) {
-          b.gliding = !b.gliding;
-          b.glideTimer = b.gliding
-            ? 2.0 + Math.random() * 3.0
-            : 1.4 + Math.random() * 2.0;
-        }
-        b.flapPhase += dt * motionScale * (b.gliding ? 0.25 : 2.35);
-
-        const steer = steerAvoidObstacles(
-          b.x,
-          b.y,
-          b.vx,
-          b.vy,
-          obstacles,
-          width < 640 ? 22 : 34
-        );
-
-        let curAx = 0;
-        let curAy = 0;
-        if (mouseX > 0) {
-          const cdx = b.x - mouseX;
-          const cdy = b.y - mouseY;
-          const cdist = Math.hypot(cdx, cdy);
-          if (cdist < 120 && cdist > 1) {
-            curAx = (cdx / cdist) * 140;
-            curAy = (cdy / cdist) * 140;
-          }
-        }
-
-        let boundAy = 0;
-        if (b.y < 98) boundAy += 135;
-        if (b.y > skyCeilingBottom) boundAy -= 115;
-
-        b.vx += (steer.ax + curAx) * dt * motionScale;
-        b.vy += (steer.ay + curAy + boundAy) * dt * motionScale;
-
-        const speed = Math.hypot(b.vx, b.vy) || 1;
-        const targetSpeed = width < 640 ? 38 : 50;
-        b.vx = (b.vx / speed) * THREE.MathUtils.lerp(speed, targetSpeed, dt * 2.5);
-        b.vy = (b.vy / speed) * THREE.MathUtils.lerp(speed, targetSpeed, dt * 2.5);
-        b.vy *= 1 - Math.min(0.4, dt * 0.7);
-
-        b.x += b.vx * dt * motionScale;
-        b.y = Math.max(82, b.y + b.vy * dt * motionScale);
-
-        if (b.x < -50) b.x = width + 45;
-        if (b.x > width + 50) b.x = -45;
-
-        const horizonFade = THREE.MathUtils.clamp(
-          (horizonScreenY - b.y) / 60,
-          0,
-          1
-        );
-        drawPixelBird(ctx, b, birdDark, birdLight, birdBeak, horizonFade);
-      }
-
-      // ── Boat.dev Sailboats ──────────────────────────────────────────
+      // ── Boat.dev Sailboats + Jumping Pixel Dolphins (depth-sorted) ──
       if (footerOpacity > 0.05) {
+        ctx.imageSmoothingEnabled = false;
         const darkShadow = rgb(
           mix(atmo.silhouette, { r: 0.04, g: 0.05, b: 0.10 }, 0.65)
         );
@@ -647,6 +533,40 @@ export function NatureScene() {
         );
 
         const waterHeight = Math.max(28, height - horizonScreenY);
+        const dayLit = THREE.MathUtils.smoothstep(atmo.sunElevation, -0.14, 0.32);
+        const goldenLit =
+          THREE.MathUtils.smoothstep(atmo.sunElevation, -0.06, 0.10) *
+          (1 - THREE.MathUtils.smoothstep(atmo.sunElevation, 0.16, 0.52));
+
+        const makeDolphinPalette = (depth: number): DolphinPalette => {
+          const isFar = depth < 0.34;
+          const haze = isFar ? 0.30 : 0.08;
+          const waterFog = mix(atmo.seaShallow, atmo.skyHorizon, 0.25);
+          const sunRim = mix({ r: 1, g: 1, b: 1 }, atmo.sunColor, 0.45 * goldenLit);
+          const nightTint = mix(atmo.seaDeep, atmo.moonColor, 0.38);
+
+          const tone = (dayRgb: { r: number; g: number; b: number }, nightMix: number) => {
+            const sunlit = {
+              r: dayRgb.r * sunRim.r,
+              g: dayRgb.g * sunRim.g,
+              b: dayRgb.b * sunRim.b,
+            };
+            const dimmed = mix(nightTint, sunlit, 0.36 + 0.64 * dayLit);
+            return rgb(mix(dimmed, waterFog, haze * (1 - nightMix * 0.25)));
+          };
+
+          return {
+            outline: rgb(mix(mix({ r: 0.11, g: 0.27, b: 0.46 }, atmo.silhouette, 0.25), waterFog, haze * 0.85)),
+            highlight: tone({ r: 0.52, g: 0.84, b: 1.0 }, 0.18),
+            mid: tone({ r: 0.21, g: 0.55, b: 0.87 }, 0.32),
+            dark: tone({ r: 0.14, g: 0.39, b: 0.68 }, 0.42),
+            belly: tone({ r: 0.90, g: 0.95, b: 0.99 }, 0.15),
+            eye: "#102845",
+          };
+        };
+
+        const drawQueue: { depth: number; draw: () => void }[] = [];
+
         for (const boat of boats) {
           boat.xRatio += boat.dir * boat.speed * dt * motionScale;
           if (boat.xRatio < 0.33) {
@@ -663,36 +583,186 @@ export function NatureScene() {
             waterHeight * boat.depth +
             Math.sin(simTime * 1.4 + bx * 0.02) * (boat.silhouette ? 0.6 : 1.5);
 
-          if (boat.silhouette) {
-            drawBoatDevSailboat(
-              ctx,
-              bx,
-              by,
-              boat.dir,
-              boat.scale * (width < 640 ? 0.8 : 1.0),
-              distantSilCol,
-              distantSilCol,
-              distantSilCol,
-              distantSilCol,
-              simTime,
-              footerOpacity * 0.85,
-              1.6
-            );
-          } else {
-            drawBoatDevSailboat(
-              ctx,
-              bx,
-              by,
-              boat.dir,
-              boat.scale * (width < 640 ? 0.8 : 1.0),
-              darkShadow,
-              bandTop,
-              bandMid,
-              bandBase,
-              simTime,
-              footerOpacity
-            );
+          drawQueue.push({
+            depth: boat.depth,
+            draw: () => {
+              if (boat.silhouette) {
+                drawBoatDevSailboat(
+                  ctx,
+                  bx,
+                  by,
+                  boat.dir,
+                  boat.scale * (width < 640 ? 0.8 : 1.0),
+                  distantSilCol,
+                  distantSilCol,
+                  distantSilCol,
+                  distantSilCol,
+                  simTime,
+                  footerOpacity * 0.85,
+                  1.6
+                );
+              } else {
+                drawBoatDevSailboat(
+                  ctx,
+                  bx,
+                  by,
+                  boat.dir,
+                  boat.scale * (width < 640 ? 0.8 : 1.0),
+                  darkShadow,
+                  bandTop,
+                  bandMid,
+                  bandBase,
+                  simTime,
+                  footerOpacity
+                );
+              }
+            },
+          });
+        }
+
+        if (!prefersReducedMotion) {
+          const spawnBurst = (sx: number, surfaceY: number, dir: number, p: number) => {
+            const count = p > 1 ? 5 : 3;
+            for (let s = 0; s < count; s++) {
+              splashes.push({
+                x: sx + (Math.random() - 0.5) * 6 * p,
+                y: surfaceY - p,
+                vx: dir * (8 + Math.random() * 14) + (Math.random() - 0.5) * 18,
+                vy: -(20 + Math.random() * 24) * (p === 1 ? 0.72 : 1),
+                surfaceY,
+                p,
+                life: 0,
+                maxLife: 0.45 + Math.random() * 0.25,
+              });
+            }
+            ripples.push({
+              x: sx,
+              surfaceY,
+              p,
+              life: 0,
+              maxLife: 0.9,
+            });
+          };
+
+          for (const d of dolphins) {
+            const p = width < 640 || d.depth < 0.34 ? 1 : 2;
+            const surfaceY = horizonScreenY + waterHeight * d.depth;
+
+            if (d.state === "waiting") {
+              d.timer -= dt;
+              if (d.timer <= 0) {
+                d.state = "jumping";
+                d.timer = 0;
+                d.duration = (2.35 + d.depth * 0.55) * (0.94 + Math.random() * 0.14);
+                d.peakHeight = (15 + d.depth * 34) * (width < 640 ? 0.78 : 1) * (0.9 + Math.random() * 0.18);
+                d.arcSpanRatio = 0.055 + d.depth * 0.048;
+                d.originXRatio = 0.2 + Math.random() * 0.6;
+                d.dir = d.originXRatio > 0.58 ? -1 : d.originXRatio < 0.42 ? 1 : Math.random() < 0.5 ? 1 : -1;
+                d.exitSplashed = false;
+                d.entrySplashed = false;
+              }
+              continue;
+            }
+
+            d.timer += dt;
+            const u = d.timer / d.duration;
+            if (u >= 1) {
+              d.state = "waiting";
+              d.timer = 5.5 + Math.random() * 4.5;
+              continue;
+            }
+
+            const arcWidth = d.arcSpanRatio * width;
+            const centerX = d.originXRatio * width;
+            const dx = centerX + d.dir * (u - 0.5) * arcWidth;
+            const submergeDepth = 9 * p;
+            const arcAmplitude = d.peakHeight + submergeDepth;
+            const dy = surfaceY + submergeDepth - arcAmplitude * 4 * u * (1 - u);
+
+            if (!d.exitSplashed && u >= 0.08) {
+              d.exitSplashed = true;
+              spawnBurst(dx, surfaceY, -d.dir, p);
+            }
+            if (!d.entrySplashed && u >= 0.87) {
+              d.entrySplashed = true;
+              spawnBurst(dx, surfaceY, d.dir, p);
+            }
+
+            const frameIdx: 0 | 1 | 2 = u < 0.30 ? 0 : u < 0.70 ? 1 : 2;
+            const pal = makeDolphinPalette(d.depth);
+            drawQueue.push({
+              depth: d.depth,
+              draw: () => {
+                drawPixelDolphin(
+                  ctx,
+                  dx,
+                  dy,
+                  surfaceY,
+                  d.dir,
+                  frameIdx,
+                  p,
+                  pal,
+                  footerOpacity * (d.depth < 0.34 ? 0.86 : 0.96),
+                  dolphinScratchCanvas
+                );
+              },
+            });
           }
+        }
+
+        drawQueue.sort((a, b) => a.depth - b.depth);
+        for (let i = 0; i < drawQueue.length; i++) {
+          drawQueue[i].draw();
+        }
+
+        // Update & draw pixel splash droplets + expanding water surface ripples
+        const foamColor = rgb(
+          mix(
+            mix({ r: 0.92, g: 0.97, b: 1.0 }, atmo.sunColor, 0.32 * goldenLit),
+            mix(atmo.seaShallow, atmo.moonColor, 0.45),
+            (1 - dayLit) * 0.45
+          )
+        );
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.life += dt;
+          if (rp.life >= rp.maxLife) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const t = rp.life / rp.maxLife;
+          const rw = Math.round((4 + t * 14) * rp.p);
+          ctx.save();
+          ctx.globalAlpha = footerOpacity * (1 - t) * 0.62;
+          ctx.fillStyle = foamColor;
+          ctx.fillRect(
+            Math.round(rp.x - rw * 0.5),
+            Math.round(rp.surfaceY),
+            rw,
+            rp.p
+          );
+          ctx.restore();
+        }
+
+        for (let i = splashes.length - 1; i >= 0; i--) {
+          const sp = splashes[i];
+          sp.life += dt;
+          if (sp.life >= sp.maxLife) {
+            splashes.splice(i, 1);
+            continue;
+          }
+          sp.vy += 125 * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          if (sp.y > sp.surfaceY) continue;
+
+          const t = sp.life / sp.maxLife;
+          ctx.save();
+          ctx.globalAlpha = footerOpacity * (1 - t) * 0.88;
+          ctx.fillStyle = foamColor;
+          ctx.fillRect(Math.round(sp.x), Math.round(sp.y), sp.p, sp.p);
+          ctx.restore();
         }
       }
     }
