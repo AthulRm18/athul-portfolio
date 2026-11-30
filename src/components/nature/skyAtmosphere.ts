@@ -335,7 +335,7 @@ export function computeSkyAtmosphere(rawHour: number): SkyAtmosphere {
         "--sky-border-strong": toCssRgb(sunColor, 0.34),
         "--sky-chip": "rgba(255, 255, 255, 0.11)",
         "--sky-input": toCssRgb(silhouette, 0.56),
-        "--sky-header": toCssRgb(headerBase, 0.58),
+        "--sky-header": toCssRgb(headerBase, 0.84),
         "--sky-stripe": "rgba(255, 255, 255, 0.11)",
         "--sky-accent": toCssRgb(accentMix, 1),
         "--sky-accent-fg": "#0f172a",
@@ -386,4 +386,43 @@ export function computeSkyAtmosphere(rawHour: number): SkyAtmosphere {
     ditherDotRgb,
     cssVars,
   };
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+function smoothstepRange(edge0: number, edge1: number, x: number): number {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Measures how far the bottom sky footer (`[data-footer-sky]`) has entered the viewport,
+ * locked 1-to-1 to DOM geometry so shader clouds & mountains always match footer content.
+ */
+export function measureFooterProgress(): number {
+  if (typeof window === "undefined") return 0;
+  const footerEl = document.querySelector("[data-footer-sky]");
+  if (footerEl) {
+    const rect = footerEl.getBoundingClientRect();
+    const vh = Math.max(1, window.innerHeight);
+    const span = Math.max(vh * 0.65, rect.height);
+    return clamp01((vh - rect.top) / span);
+  }
+  const maxScroll = Math.max(
+    1,
+    document.documentElement.scrollHeight - window.innerHeight
+  );
+  const s = clamp01(window.scrollY / maxScroll);
+  return smoothstepRange(0.84, 0.99, s);
+}
+
+export function computeFooterMetrics(footerProgress: number) {
+  const footerReveal = clamp01(footerProgress);
+  const footerOpacity = smoothstepRange(0.02, 0.24, footerReveal);
+  const vistaReveal = smoothstepRange(0.0, 0.88, footerReveal);
+  const horizonNormY = -0.34 + (0.34 - -0.34) * vistaReveal;
+  const contactReveal = smoothstepRange(0.24, 0.54, footerReveal);
+  return { footerReveal, footerOpacity, horizonNormY, contactReveal };
 }

@@ -16,6 +16,7 @@ export const skyVertexShader = /* glsl */ `
 export const skyFragmentShader = /* glsl */ `
   uniform float uTime;
   uniform float uScroll;
+  uniform float uFooterProgress;
   uniform vec2 uResolution;
   uniform float uDpr;
   uniform vec2 uMouse;
@@ -40,21 +41,37 @@ export const skyFragmentShader = /* glsl */ `
 
   varying vec2 vUv;
 
-  float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+  vec2 hash2(vec2 p) {
+    vec2 m = mod(p, 64.0) + 0.17;
+    vec3 p3 = fract(vec3(m.xyx) * vec3(0.1031, 0.1136, 0.1378));
+    p3 += dot(p3, p3.yzx + 0.31);
+    p3 = fract(vec3(p3.x * p3.y, p3.y * p3.z, p3.z * p3.x));
+    p3 += dot(p3, p3.zxy + 0.23);
+    return fract(vec2(p3.x * p3.z, p3.y * p3.x + p3.z));
   }
 
+  float hash(vec2 p) {
+    return hash2(p).x;
+  }
+
+  vec2 gradDir(vec2 cell) {
+    float a = hash2(cell).x * 6.2831853;
+    return vec2(cos(a), sin(a));
+  }
+
+  // Mediump-safe C2 quintic gradient noise normalized to [0, 1] centered at 0.5
+  // (avoids 16-bit half-float precision collapse and blocky lattice facets on phones/iGPUs)
   float noise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    float a = hash(i);
-    float b = hash(i + vec2(1.0, 0.0));
-    float c = hash(i + vec2(0.0, 1.0));
-    float d = hash(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+
+    float a = dot(gradDir(i + vec2(0.0, 0.0)), f - vec2(0.0, 0.0));
+    float b = dot(gradDir(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+    float c = dot(gradDir(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+    float d = dot(gradDir(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+
+    return clamp(mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 0.72 + 0.5, 0.0, 1.0);
   }
 
   float fbm(vec2 p) {
@@ -234,34 +251,67 @@ export const skyFragmentShader = /* glsl */ `
     }
   }
 
+  float bayerBlend(float val, float edgeLow, float edgeHigh, float bayerVal, float skyLum) {
+    float norm = clamp((val - edgeLow) / max(0.001, edgeHigh - edgeLow), 0.0, 1.0);
+    // Strict endpoints prevent stray Bayer dots leaking onto clean white paper or deep sky
+    if (norm <= 0.001) return 0.0;
+    if (norm >= 0.999) return 1.0;
+    float smoothT = smoothstep(0.0, 1.0, norm);
+    // Perceptual gamma compensation prevents dark night/dusk tones turning into gray stripes
+    float gammaPow = mix(1.0, 1.6, 1.0 - smoothstep(0.10, 0.45, skyLum));
+    float curved = pow(smoothT, gammaPow);
+    // Smoothly zero-tapered Bayer threshold strictly inside the curved transition window
+    float bayerMask = smoothstep(0.0, 1.0, clamp(curved + (bayerVal - 0.5) * 0.34, 0.0, 1.0));
+    return clamp(mix(curved, bayerMask, 0.58 * sin(norm * 3.14159)), 0.0, 1.0);
+  }
+
   void main() {
     float aspect = uResolution.x / max(uResolution.y, 1.0);
     float landHScale = clamp(aspect * 0.66, 0.72, 1.06);
 
-    float footerReveal = smoothstep(0.87, 0.985, uScroll);
-    float footerOpacity = smoothstep(0.86, 0.93, uScroll);
+    float footerReveal = clamp(uFooterProgress, 0.0, 1.0);
+    float footerOpacity = smoothstep(0.02, 0.24, footerReveal);
+    float vistaReveal = smoothstep(0.0, 0.88, footerReveal);
 
-    // Constant square grid (zero row-by-row tearing):
-    // - pxStep (4px) for sharp terrain/trees/water/glints
-    // - skyPx (8px) for bold crisp Bayer sky & sun/moon pixels like retro pixel sky art
+    // Unified crisp 4px Bayer pixel grid matching mountains, pines & water
     float pxStep = 4.0 * max(1.0, uDpr);
-    float skyPx = 8.0 * max(1.0, uDpr);
-    vec2 exactUv = vUv;
     vec2 snappedCoord = floor(gl_FragCoord.xy / pxStep) * pxStep + pxStep * 0.5;
     vec2 pxUv = snappedCoord / uResolution;
     vec2 bayerCell = floor(gl_FragCoord.xy / pxStep);
     float bayerVal = bayer4x4(bayerCell);
 
-    vec2 skySnappedCoord = floor(gl_FragCoord.xy / skyPx) * skyPx + skyPx * 0.5;
-    vec2 skyPxUv = skySnappedCoord / uResolution;
-    vec2 skyBayerCell = floor(gl_FragCoord.xy / skyPx);
-    float skyBayerVal = bayer4x4(skyBayerCell);
+    float skyMidLum = dot(uSkyMid, vec3(0.2126, 0.7152, 0.0722));
 
-    // Rich Bayer pixel dithering in coastal footer blending cleanly upward into silky sky
-    float pixelZone = footerReveal * smoothstep(0.95, 0.50, exactUv.y);
+    // Organic flowing cloud contour at Hero bottom edge dissolving cleanly into crisp white
+    float heroCloudDrift = (noise(vec2(pxUv.x * 6.0 - uTime * 0.025, pxUv.y * 4.0)) - 0.5) * 0.045;
+    float heroCurve =
+        0.15
+      + heroCloudDrift
+      + (noise(vec2(pxUv.x * 4.5, 1.8)) - 0.5) * 0.095
+      + (noise(vec2(pxUv.x * 12.0, 5.4)) - 0.5) * 0.048
+      + (noise(vec2(pxUv.x * 28.0, 9.1)) - 0.5) * 0.020;
+    float heroEdge = heroCurve + uScroll * 3.8;
+    float heroContour = bayerBlend(pxUv.y, heroEdge - 0.085, heroEdge + 0.085, bayerVal, skyMidLum);
+    float heroPixelZone = (1.0 - smoothstep(0.08, 0.18, uScroll)) * heroContour;
+
+    // Footer top contour hugs directly at the DOM footer entrance so "Get in Touch" never sits on white
+    float sideLift = pow(abs(pxUv.x - 0.5) * 2.0, 1.45) * 0.05;
+    float footerCloudDrift = (noise(vec2(pxUv.x * 6.0 - uTime * 0.022, pxUv.y * 4.0 + 3.7)) - 0.5) * 0.04;
+    float footerCurve =
+        0.87
+      + footerCloudDrift
+      + (noise(vec2(pxUv.x * 4.5, 4.2)) - 0.5) * 0.075
+      + (noise(vec2(pxUv.x * 12.0 - uTime * 0.015, 8.7)) - 0.5) * 0.038
+      + (noise(vec2(pxUv.x * 28.0, 2.3)) - 0.5) * 0.016
+      + sideLift;
+    float footerEdge = mix(-0.04, footerCurve, footerReveal);
+    float footerContour = 1.0 - bayerBlend(pxUv.y, footerEdge - 0.085, footerEdge + 0.085, bayerVal, skyMidLum);
+    float footerPixelZone = smoothstep(0.01, 0.10, footerReveal) * footerContour;
+
+    float pixelZone = clamp(max(heroPixelZone, footerPixelZone), 0.0, 1.0);
     vec2 uv = pxUv;
 
-    float horizonY = mix(-0.34, 0.37, footerReveal);
+    float horizonY = mix(-0.34, 0.34, vistaReveal);
 
     vec2 sunUv = vec2(0.5 + uSunPos.x / max(0.75, aspect * 0.65), horizonY + uSunPos.y);
     vec2 moonUv = vec2(0.5 + uMoonPos.x / max(0.75, aspect * 0.65), horizonY + uMoonPos.y);
@@ -270,37 +320,29 @@ export const skyFragmentShader = /* glsl */ `
     vec3 activeBodyCol = isMoonPrimary ? uMoonColor : uSunColor;
     float lightDir = activeCelestialUv.x < 0.5 ? -1.0 : 1.0;
 
-    // 1. Blue-Preserving Sky Gradient (smooth above -> 8px Bayer checkerboard blending upward above mountains)
-    float smoothSkyY = clamp((exactUv.y - horizonY) / max(0.35, 1.0 - horizonY), 0.0, 1.0);
-    vec3 smoothSkyCol = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.46, smoothSkyY));
-    smoothSkyCol = mix(smoothSkyCol, uSkyTop, smoothstep(0.40, 1.0, smoothSkyY));
-
-    float pxSkyY = clamp((skyPxUv.y - horizonY) / max(0.35, 1.0 - horizonY), 0.0, 1.0);
-    float skyQuant = clamp(floor(pxSkyY * 7.0 + skyBayerVal) / 7.0, 0.0, 1.0);
+    // 1. Sky Gradient: blank white (#ffffff) in smooth area -> Bayer pixel sky in pixelZone
+    float pxSkyY = clamp((pxUv.y - horizonY) / max(0.35, 1.0 - horizonY), 0.0, 1.0);
+    float skyQuant = clamp(floor(pxSkyY * 11.0 + bayerVal) / 11.0, 0.0, 1.0);
     vec3 pxSkyCol = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.46, skyQuant));
     pxSkyCol = mix(pxSkyCol, uSkyTop, smoothstep(0.40, 1.0, skyQuant));
 
-    // Subtle warm horizon kiss only near sunrise/sunset so daytime stays clean crisp blue
+    // Warm horizon kiss near sunrise/sunset on pixel sky
     float horizonWarmAmt = (1.0 - smoothstep(0.05, 0.24, uSunPos.y)) * 0.26 * uSunAlpha;
-    smoothSkyCol = mix(smoothSkyCol, mix(uSunGlow, uSunColor, 0.55), exp(-smoothSkyY * 6.5) * horizonWarmAmt);
-    float horizonWarmQ = floor(exp(-pxSkyY * 6.5) * 4.0 + skyBayerVal) / 4.0;
+    float horizonWarmQ = floor(exp(-pxSkyY * 6.5) * 8.0 + bayerVal) / 8.0;
     pxSkyCol = mix(pxSkyCol, mix(uSunGlow, uSunColor, 0.55), horizonWarmQ * horizonWarmAmt);
 
-    vec3 skyCol = mix(smoothSkyCol, pxSkyCol, pixelZone);
-
-    // 2. Smooth Bayer-Dithered Pixel Sun & Moon (blue-to-luminous-core checkerboard blend, zero hard circles)
-    float sunDistPx = length(vec2((skyPxUv.x - sunUv.x) * aspect, skyPxUv.y - sunUv.y));
-    float moonDistPx = length(vec2((skyPxUv.x - moonUv.x) * aspect, skyPxUv.y - moonUv.y));
-    float aboveWater = step(horizonY, skyPxUv.y);
+    // 2. Bayer-Dithered Pixel Sun & Moon (inside pixel sky only)
+    float sunDistPx = length(vec2((pxUv.x - sunUv.x) * aspect, pxUv.y - sunUv.y));
+    float moonDistPx = length(vec2((pxUv.x - moonUv.x) * aspect, pxUv.y - moonUv.y));
+    float aboveWater = step(horizonY, pxUv.y);
 
     float sunDiscMask = footerOpacity * uSunAlpha;
     if (sunDiscMask > 0.005) {
-      // Single continuous radial falloff -> quantized evenly via 4x4 Bayer matrix directly into sky blue
       float sunRadial = pow(clamp(1.0 - sunDistPx / 0.145, 0.0, 1.0), 1.55);
       float sunFalloff = clamp(sunRadial * aboveWater * sunDiscMask, 0.0, 1.0);
-      float sunBayer = clamp(floor(sunFalloff * 6.0 + skyBayerVal) / 6.0, 0.0, 1.0);
+      float sunBayer = clamp(floor(sunFalloff * 8.0 + bayerVal) / 8.0, 0.0, 1.0);
 
-      vec3 sunOuterTint = mix(pxSkyCol, mix(vec3(0.92, 0.96, 1.0), uSunGlow, 0.45), 0.58);
+      vec3 sunOuterTint = mix(pxSkyCol, mix(vec3(0.92, 0.96, 1.0), uSunGlow, 0.45), 0.56);
       vec3 sunMidTint = mix(uSunColor, vec3(1.0, 0.96, 0.84), 0.55);
       vec3 sunCoreTint = mix(uSunColor, vec3(1.0, 0.995, 0.95), 0.85);
       vec3 sunPixelCol = sunBayer < 0.35
@@ -309,13 +351,8 @@ export const skyFragmentShader = /* glsl */ `
           ? mix(sunOuterTint, sunMidTint, (sunBayer - 0.35) / 0.37)
           : mix(sunMidTint, sunCoreTint, (sunBayer - 0.72) / 0.28);
 
-      float smoothSunDist = length(vec2((exactUv.x - sunUv.x) * aspect, exactUv.y - sunUv.y));
-      float smoothSunFalloff = pow(clamp(1.0 - smoothSunDist / 0.145, 0.0, 1.0), 1.55) * aboveWater * sunDiscMask;
-      vec3 smoothSunCol = mix(smoothSkyCol, mix(sunOuterTint, sunCoreTint, smoothSunFalloff), smoothSunFalloff);
-
-      float sunVis = max(sunBayer, smoothSunFalloff * (1.0 - pixelZone));
-      if (sunVis > 0.001) {
-        skyCol = mix(smoothSunCol, sunPixelCol, mix(0.45, 1.0, pixelZone));
+      if (sunBayer > 0.001) {
+        pxSkyCol = sunPixelCol;
       }
     }
 
@@ -323,46 +360,35 @@ export const skyFragmentShader = /* glsl */ `
     if (moonDiscMask > 0.005) {
       float moonRadial = pow(clamp(1.0 - moonDistPx / 0.11, 0.0, 1.0), 1.65);
       float moonFalloff = clamp(moonRadial * aboveWater * moonDiscMask, 0.0, 1.0);
-      float moonBayer = clamp(floor(moonFalloff * 5.0 + skyBayerVal) / 5.0, 0.0, 1.0);
+      float moonBayer = clamp(floor(moonFalloff * 8.0 + bayerVal) / 8.0, 0.0, 1.0);
 
       vec3 moonOuterTint = mix(pxSkyCol, uMoonColor, 0.45);
       vec3 moonCoreTint = mix(uMoonColor, vec3(0.98, 0.99, 1.0), 0.7);
-      vec3 moonPixelCol = mix(pxSkyCol, mix(moonOuterTint, moonCoreTint, moonBayer), moonBayer);
       if (moonBayer > 0.001) {
-        skyCol = mix(skyCol, moonPixelCol, mix(0.45, 1.0, pixelZone));
+        pxSkyCol = mix(pxSkyCol, mix(moonOuterTint, moonCoreTint, moonBayer), moonBayer);
       }
     }
 
-    // 3. Visible Soft Volumetric Cumulus Clouds Slowly Drifting Across the Sky
-    float cloudFadeY = smoothstep(0.05, 0.34, smoothSkyY);
-    vec2 cloudSmoothUv1 = vec2((exactUv.x - 0.5) * aspect * 0.72 - uTime * 0.019, smoothSkyY * 1.65 + uScroll * 0.07);
-    vec2 cloudSmoothUv2 = vec2((exactUv.x - 0.5) * aspect * 0.48 - uTime * 0.011 + 4.2, smoothSkyY * 1.28 - uScroll * 0.04);
-    float c1Smooth = fbm(cloudSmoothUv1 * 1.35);
-    float c2Smooth = fbm(cloudSmoothUv2 * 2.10);
-    float cloudSmoothRaw = c1Smooth * 0.68 + c2Smooth * 0.32;
-    float cloudSmooth = smoothstep(0.45, 0.66, cloudSmoothRaw) * cloudFadeY;
-
+    // 3. Pixel Bayer Clouds (blank white outside pixelZone with no smooth clouds)
     float pxCloudFadeY = smoothstep(0.05, 0.34, pxSkyY);
-    vec2 cloudPxUv1 = vec2((skyPxUv.x - 0.5) * aspect * 0.72 - uTime * 0.019, pxSkyY * 1.65 + uScroll * 0.07);
-    vec2 cloudPxUv2 = vec2((skyPxUv.x - 0.5) * aspect * 0.48 - uTime * 0.011 + 4.2, pxSkyY * 1.28 - uScroll * 0.04);
+    vec2 cloudPxUv1 = vec2((pxUv.x - 0.5) * aspect * 0.72 - uTime * 0.019, pxSkyY * 1.65 + uScroll * 0.07);
+    vec2 cloudPxUv2 = vec2((pxUv.x - 0.5) * aspect * 0.48 - uTime * 0.011 + 4.2, pxSkyY * 1.28 - uScroll * 0.04);
     float c1Px = fbm(cloudPxUv1 * 1.35);
     float c2Px = fbm(cloudPxUv2 * 2.10);
     float cloudPxRaw = c1Px * 0.68 + c2Px * 0.32;
-    float cloudPx = (floor(smoothstep(0.45, 0.66, cloudPxRaw) * 4.0 + skyBayerVal) / 4.0) * pxCloudFadeY;
+    float cloudPx = (floor(smoothstep(0.45, 0.66, cloudPxRaw) * 7.0 + bayerVal) / 7.0) * pxCloudFadeY;
 
-    float cloud = mix(cloudSmooth, cloudPx, pixelZone * 0.72);
-    float c1 = mix(c1Smooth, c1Px, pixelZone);
-    vec2 cloudSampleUv = mix(exactUv, skyPxUv, pixelZone);
-    vec2 cloudUv1 = mix(cloudSmoothUv1, cloudPxUv1, pixelZone);
-
-    vec2 sunDir2D = normalize(vec2(activeCelestialUv.x - cloudSampleUv.x, max(0.14, activeCelestialUv.y - cloudSampleUv.y)));
-    float litSample = fbm((cloudUv1 + sunDir2D * 0.04) * 1.35);
-    float cloudLit = clamp(0.58 + (c1 - litSample) * 5.2, 0.20, 1.0);
+    vec2 sunDir2D = normalize(vec2(activeCelestialUv.x - pxUv.x, max(0.14, activeCelestialUv.y - pxUv.y)));
+    float litSample = fbm((cloudPxUv1 + sunDir2D * 0.04) * 1.35);
+    float cloudLit = clamp(0.58 + (c1Px - litSample) * 5.2, 0.20, 1.0);
     vec3 cloudShade = mix(uSkyMid * 0.90, uCloudColor, 0.42);
-    float celDist = length(vec2((cloudSampleUv.x - activeCelestialUv.x) * aspect, cloudSampleUv.y - activeCelestialUv.y));
+    float celDist = length(vec2((pxUv.x - activeCelestialUv.x) * aspect, pxUv.y - activeCelestialUv.y));
     vec3 litCloud = mix(uCloudColor, mix(vec3(1.0), activeBodyCol, 0.25), 0.36 + exp(-celDist * 3.8) * 0.32);
     vec3 cloudCol = mix(cloudShade, litCloud, cloudLit);
-    skyCol = mix(skyCol, cloudCol, cloud * min(0.92, uCloudAlpha * 1.15));
+    pxSkyCol = mix(pxSkyCol, cloudCol, cloudPx * min(0.92, uCloudAlpha * 1.15));
+
+    // Always dissolve cleanly into pure crisp white (#ffffff) between Hero and Footer
+    vec3 skyCol = mix(vec3(1.0), pxSkyCol, pixelZone);
 
     // 4. Craggy Pixel Mountains + Pines + Grassy Banks + Boulders + Water
     vec3 finalCol = skyCol;
@@ -377,16 +403,18 @@ export const skyFragmentShader = /* glsl */ `
     if (footerOpacity > 0.01) {
       float localY = uv.y - horizonY;
 
-      // Subtle hazy distant valley ridge across center gap (prevents flat white void)
+      // Soft atmospheric mist valley ridge across center gap fading smoothly into horizon water
       float farH = max(
         0.0,
         (0.036 + 0.022 * sin(uv.x * 6.5 + 0.5) + (noise(vec2(uv.x * 16.0, 2.4)) - 0.5) * 0.020)
         * landHScale
       );
+      vec3 farValleyBase = mix(uSkyHorizon, mix(uSkyMid, mtnLit, 0.48), 0.34);
+      farValleyBase = mix(farValleyBase, mix(uSunGlow, uSunColor, 0.45), 0.14 * uSunAlpha);
       if (uv.y >= horizonY && localY <= farH) {
-        vec3 farValleyCol = mix(uSkyHorizon, mix(uSkyMid, mtnLit, 0.48), 0.34);
-        farValleyCol = mix(farValleyCol, mix(uSunGlow, uSunColor, 0.45), 0.14 * uSunAlpha);
-        finalCol = mix(finalCol, farValleyCol, footerOpacity);
+        float ridgeShade = smoothstep(0.0, max(0.008, farH), localY);
+        vec3 valleyMistCol = mix(uSkyHorizon, farValleyBase, ridgeShade * 0.72 + 0.22);
+        finalCol = mix(finalCol, valleyMistCol, footerOpacity);
       }
 
       float pH1, pS1, pH2, pS2, pH3, pS3, pH4, pS4;
@@ -507,6 +535,11 @@ export const skyFragmentShader = /* glsl */ `
         float glintDither = exp(-glintX * glintX * 2.0) * (0.35 + glintNoise * 0.68 + (1.0 - seaDepth) * 0.22 + hoverDither * 0.16);
         float glintMask = step(0.48, glintDither + (bayerVal - 0.5) * 0.26);
         seaCol = mix(seaCol, activeBodyCol, clamp(glintMask * activeAlpha * (uSunAlpha > 0.5 ? 0.72 : 0.62), 0.0, 1.0));
+
+        // Soft horizon mist reflection so the distant water edge melts seamlessly into the far shore
+        float shoreMist = exp(-seaDepth * 30.0);
+        vec3 horizonWaterMix = mix(uSkyHorizon, mix(uSeaShallow, activeBodyCol, 0.14 * max(uSunAlpha, uMoonAlpha)), 0.35);
+        seaCol = mix(seaCol, horizonWaterMix, shoreMist * 0.78);
 
         // Subtle foreground depth darkening along bottom edge for footer text legibility
         seaCol = mix(seaCol, uSeaDeep * 0.60, smoothstep(0.76, 1.0, seaDepth) * 0.58);

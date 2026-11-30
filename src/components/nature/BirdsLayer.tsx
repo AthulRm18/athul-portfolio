@@ -2,20 +2,39 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNatureTheme } from "./NatureThemeContext";
-import type { RGB, SkyAtmosphere } from "./skyAtmosphere";
+import {
+  computeFooterMetrics,
+  measureFooterProgress,
+  type RGB,
+  type SkyAtmosphere,
+} from "./skyAtmosphere";
 import {
   PixelBird,
   type BirdPalette,
   type PixelBirdSize,
 } from "./PixelBird";
 
-const BASE_ORANGE: RGB = { r: 1, g: 122 / 255, b: 61 / 255 };
-const BASE_CREAM: RGB = { r: 1, g: 226 / 255, b: 184 / 255 };
-const BASE_WING_LIGHT: RGB = { r: 1, g: 179 / 255, b: 71 / 255 }; // #ffb347
-const BASE_EDGE_ORANGE: RGB = { r: 138 / 255, g: 58 / 255, b: 30 / 255 }; // #8a3a1e
-const BASE_EDGE_CREAM: RGB = { r: 184 / 255, g: 154 / 255, b: 120 / 255 }; // #b89a78
-const BASE_EYE: RGB = { r: 1, g: 1, b: 1 };
-const BASE_BEAK: RGB = { r: 1, g: 210 / 255, b: 63 / 255 };
+// Dawn / Golden Hour / Sunset warm amber tones
+const AMBER_BODY: RGB = { r: 1, g: 122 / 255, b: 61 / 255 }; // #ff7a3d
+const AMBER_BELLY: RGB = { r: 1, g: 226 / 255, b: 184 / 255 }; // #ffe2b8
+const AMBER_WING: RGB = { r: 1, g: 184 / 255, b: 77 / 255 }; // warm bright amber
+const AMBER_EDGE: RGB = { r: 138 / 255, g: 58 / 255, b: 30 / 255 }; // #8a3a1e
+const AMBER_CREAM_EDGE: RGB = { r: 184 / 255, g: 154 / 255, b: 120 / 255 }; // #b89a78
+const AMBER_BEAK: RGB = { r: 1, g: 210 / 255, b: 63 / 255 }; // #ffd23f
+
+// High-contrast dark charcoal tones for crisp reading against bright noon sky
+const CHARCOAL_BODY: RGB = { r: 44 / 255, g: 51 / 255, b: 66 / 255 };
+const CHARCOAL_BELLY: RGB = { r: 96 / 255, g: 108 / 255, b: 128 / 255 };
+const CHARCOAL_WING: RGB = { r: 28 / 255, g: 33 / 255, b: 44 / 255 };
+const CHARCOAL_EDGE: RGB = { r: 18 / 255, g: 22 / 255, b: 31 / 255 };
+const CHARCOAL_CREAM_EDGE: RGB = { r: 62 / 255, g: 72 / 255, b: 90 / 255 };
+const CHARCOAL_BEAK: RGB = { r: 214 / 255, g: 162 / 255, b: 66 / 255 };
+
+const EYE_WHITE: RGB = { r: 1, g: 1, b: 1 };
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
@@ -30,14 +49,6 @@ function mixRgb(a: RGB, b: RGB, t: number): RGB {
   };
 }
 
-function mulRgb(a: RGB, b: RGB): RGB {
-  return { r: a.r * b.r, g: a.g * b.g, b: a.b * b.b };
-}
-
-function scaleRgb(c: RGB, s: number): RGB {
-  return { r: c.r * s, g: c.g * s, b: c.b * s };
-}
-
 function rgbCss(c: RGB): string {
   const r = Math.round(clamp(c.r, 0, 1) * 255);
   const g = Math.round(clamp(c.g, 0, 1) * 255);
@@ -46,44 +57,47 @@ function rgbCss(c: RGB): string {
 }
 
 /**
- * Computes physical outdoor illumination across time-of-day sky phases:
- * crisp neutral sun at midday, warm key rim at dawn/golden hour,
- * cool dusk fill at twilight, moonlit low-luminance blue at night, and
- * subtle aerial perspective scatter for smaller distant birds.
+ * Computes time-aware bird colors:
+ * - Darker charcoal silhouette at Noon/bright Day so wings & body pop against bright blue sky
+ * - Warm glowing amber at Dawn, Golden Hour, Sunrise/Sunset, and Dusk
+ * - Soft atmospheric horizon scatter for distant 16px birds
  */
-function computeNaturalBirdPalette(
+function computeTimeAwareBirdPalette(
   atmo: SkyAtmosphere,
   isFar: boolean
 ): BirdPalette {
-  const dayFactor = smoothstep(-0.14, 0.34, atmo.sunElevation);
-  const goldenFactor =
-    smoothstep(-0.08, 0.08, atmo.sunElevation) *
-    (1 - smoothstep(0.14, 0.56, atmo.sunElevation));
+  const noonCharcoal = smoothstep(0.18, 0.56, atmo.sunElevation);
+  const hazeCol = mixRgb(atmo.skyHorizon, atmo.skyMid, 0.35);
+  const hazeAmt = isFar ? 0.24 : 0.04;
 
-  const skyBounce = mixRgb(atmo.skyMid, atmo.skyHorizon, 0.42);
-  const sunTint = mixRgb({ r: 1, g: 1, b: 1 }, atmo.sunColor, 0.42 * goldenFactor);
-  const nightAmbient = mixRgb(skyBounce, atmo.moonColor, 0.45);
-
-  const keyBrightness = 0.44 + 0.56 * dayFactor;
-  const ambientLift = mixRgb(nightAmbient, skyBounce, dayFactor);
-
-  const lightFeather = (base: RGB, skyBounceAmt: number, moonMix: number): RGB => {
-    const sunlit = mulRgb(base, sunTint);
-    const bounced = mixRgb(sunlit, ambientLift, skyBounceAmt);
-    const nightLit = mixRgb(scaleRgb(base, 0.55), nightAmbient, moonMix);
-    const shaded = mixRgb(nightLit, scaleRgb(bounced, keyBrightness), dayFactor);
-    return isFar ? mixRgb(shaded, skyBounce, 0.22) : shaded;
+  const pickTone = (warm: RGB, cool: RGB, extraSun = 0) => {
+    const base = mixRgb(warm, cool, noonCharcoal);
+    const sunKissed = extraSun > 0 ? mixRgb(base, atmo.sunColor, extraSun * (1 - noonCharcoal)) : base;
+    return rgbCss(mixRgb(sunKissed, hazeCol, hazeAmt));
   };
 
   return {
-    O: rgbCss(lightFeather(BASE_ORANGE, 0.08, 0.44)),
-    C: rgbCss(lightFeather(BASE_CREAM, 0.12, 0.38)),
-    L: rgbCss(lightFeather(BASE_WING_LIGHT, 0.08, 0.4)),
-    B: rgbCss(lightFeather(BASE_EDGE_ORANGE, 0.14, 0.5)),
-    S: rgbCss(lightFeather(BASE_EDGE_CREAM, 0.16, 0.44)),
-    W: rgbCss(lightFeather(BASE_EYE, 0.04, 0.24)),
-    Y: rgbCss(lightFeather(BASE_BEAK, 0.06, 0.4)),
+    O: pickTone(AMBER_BODY, CHARCOAL_BODY, 0.14),
+    C: pickTone(AMBER_BELLY, CHARCOAL_BELLY, 0.16),
+    L: pickTone(AMBER_WING, CHARCOAL_WING, 0.18),
+    B: pickTone(AMBER_EDGE, CHARCOAL_EDGE, 0),
+    S: pickTone(AMBER_CREAM_EDGE, CHARCOAL_CREAM_EDGE, 0),
+    W: rgbCss(mixRgb(EYE_WHITE, mixRgb(EYE_WHITE, CHARCOAL_BELLY, 0.15), noonCharcoal)),
+    Y: pickTone(AMBER_BEAK, CHARCOAL_BEAK, 0.12),
   };
+}
+
+function computeHorizonBands(footerProgress: number, viewportH: number) {
+  const { footerOpacity, horizonNormY } = computeFooterMetrics(footerProgress);
+  const horizonScreenY = (1 - horizonNormY) * viewportH;
+
+  // Confined strictly to the lower dithered horizon sky right above mountains & water
+  const maxY = Math.max(88, horizonScreenY - 24);
+  const minY = Math.min(
+    maxY - 22,
+    Math.max(viewportH * 0.37, horizonScreenY - viewportH * 0.22)
+  );
+  return { footerOpacity, horizonScreenY, minY, maxY };
 }
 
 type BirdMode = "flying" | "approaching" | "perched";
@@ -110,7 +124,7 @@ interface BirdFlightState {
 }
 
 export interface BirdsLayerProps {
-  /** Total number of birds in the sky layer (default 4 for a calm, sparse look). */
+  /** Total number of birds in the lower horizon layer (default 4). */
   count?: number;
 }
 
@@ -118,19 +132,16 @@ function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
 function createBird(
   id: number,
   viewportW: number,
   viewportH: number,
+  scrollNorm: number,
   spawnEdge?: "left" | "right"
 ): BirdFlightState {
   const isFar = spawnEdge ? Math.random() < 0.45 : id % 2 === 1;
   const size: PixelBirdSize = isFar ? 16 : 32;
-  const opacity = isFar ? 0.72 : 0.94;
+  const opacity = isFar ? 0.78 : 0.96;
   const dir =
     spawnEdge === "left"
       ? 1
@@ -140,13 +151,12 @@ function createBird(
           ? 1
           : -1;
 
-  const speed = isFar ? randomBetween(24, 36) : randomBetween(38, 56);
+  const speed = isFar ? randomBetween(24, 34) : randomBetween(36, 52);
   const vx = speed * dir;
-  const baseVy = randomBetween(-6, 6);
+  const baseVy = randomBetween(-4, 4);
 
-  const minY = Math.max(76, viewportH * 0.1);
-  const maxY = Math.max(minY + 40, viewportH * 0.52);
-  const y = randomBetween(minY, maxY);
+  const { minY, maxY } = computeHorizonBands(scrollNorm, viewportH);
+  const y = randomBetween(minY, Math.max(minY + 12, maxY));
 
   const margin = 48;
   const x =
@@ -171,7 +181,7 @@ function createBird(
     opacity,
     flapDurationMs,
     flapDelayMs,
-    bobAmplitude: isFar ? 2.0 : randomBetween(2.6, 3.8),
+    bobAmplitude: isFar ? 1.8 : randomBetween(2.4, 3.4),
     mode: "flying",
     isGliding: false,
     glideTimer: randomBetween(2.4, 5.2),
@@ -187,17 +197,25 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
   const [birds, setBirds] = useState<BirdFlightState[]>([]);
   const [reducedMotion, setReducedMotion] = useState(false);
 
+  const isDayOrTwilight = atmosphere.phase !== "Night";
+
   const nearPalette = useMemo(
-    () => computeNaturalBirdPalette(atmosphere, false),
+    () => computeTimeAwareBirdPalette(atmosphere, false),
     [atmosphere]
   );
   const farPalette = useMemo(
-    () => computeNaturalBirdPalette(atmosphere, true),
+    () => computeTimeAwareBirdPalette(atmosphere, true),
     [atmosphere]
   );
 
   const birdsRef = useRef<BirdFlightState[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const isActiveRef = useRef(isDayOrTwilight);
+
+  useEffect(() => {
+    isActiveRef.current = isDayOrTwilight;
+  }, [isDayOrTwilight]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -208,13 +226,28 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const initial = Array.from({ length: safeCount }, (_, idx) =>
-      createBird(idx, vw, vh)
+      createBird(idx, vw, vh, measureFooterProgress())
     );
     birdsRef.current = initial;
     setBirds(initial);
 
     if (mq.matches) {
-      return () => mq.removeEventListener("change", syncMotion);
+      const updateReducedScroll = () => {
+        if (!containerRef.current) return;
+        const { footerOpacity } = computeHorizonBands(
+          measureFooterProgress(),
+          window.innerHeight
+        );
+        containerRef.current.style.opacity = isActiveRef.current
+          ? footerOpacity.toFixed(3)
+          : "0";
+      };
+      updateReducedScroll();
+      window.addEventListener("scroll", updateReducedScroll, { passive: true });
+      return () => {
+        window.removeEventListener("scroll", updateReducedScroll);
+        mq.removeEventListener("change", syncMotion);
+      };
     }
 
     let mouseX = -999;
@@ -233,8 +266,8 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
           b.isBlinking = false;
           b.perchElapsed = 0;
           b.glideTimer = randomBetween(1.8, 3.6);
-          b.vx = dir * randomBetween(38, 52);
-          b.vy = -26;
+          b.vx = dir * randomBetween(36, 50);
+          b.vy = -18;
           changed = true;
         }
       }
@@ -285,27 +318,39 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
 
       const curW = window.innerWidth;
       const curH = window.innerHeight;
-      const minY = Math.max(76, curH * 0.09);
-      const maxY = Math.max(minY + 40, curH * 0.54);
+      const scrollNorm = measureFooterProgress();
+      const { footerOpacity, minY, maxY } = computeHorizonBands(
+        scrollNorm,
+        curH
+      );
+
+      const effectiveOpacity = isActiveRef.current ? footerOpacity : 0;
+      if (containerRef.current) {
+        containerRef.current.style.opacity = effectiveOpacity.toFixed(3);
+      }
+      if (effectiveOpacity <= 0.01) {
+        mouseIdleSec = 0;
+        return;
+      }
 
       let needsSync = false;
       const list = birdsRef.current;
 
-      const cursorInPerchZone =
+      const cursorInHorizonPerchZone =
+        footerOpacity > 0.55 &&
         mouseX > 32 &&
         mouseX < curW - 32 &&
-        mouseY > 76 &&
-        mouseY < curH - 28;
+        mouseY >= minY &&
+        mouseY <= maxY;
 
-      if (cursorInPerchZone) {
+      if (cursorInHorizonPerchZone) {
         mouseIdleSec += dt;
       } else {
         mouseIdleSec = 0;
       }
 
       const hasVisitor = list.some((b) => b.mode !== "flying");
-      if (mouseIdleSec >= 1.5 && !hasVisitor && cursorInPerchZone) {
-        // Prefer the nearest 32px foreground bird so it lands clearly and cleanly
+      if (mouseIdleSec >= 1.5 && !hasVisitor && cursorInHorizonPerchZone) {
         let chosen: BirdFlightState | null = null;
         let minScore = Infinity;
         for (const b of list) {
@@ -334,10 +379,8 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
         let tiltDeg = 0;
 
         if (b.mode === "perched") {
-          const landX = mouseX - b.size * 0.56;
-          const landY = mouseY - birdH * 0.76;
-          b.x = landX;
-          b.y = landY;
+          b.x = mouseX - b.size * 0.56;
+          b.y = mouseY - birdH * 0.76;
           b.perchElapsed += dt;
           const nextBlink = b.perchElapsed % 3.6 > 3.44;
           if (nextBlink !== b.isBlinking) {
@@ -362,7 +405,6 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
             b.perchElapsed = 0;
             needsSync = true;
           } else {
-            // Unhurried, gentle decelerated approach into a soft landing
             const desiredSpeed = clamp(dist * 1.15, 16, 82);
             const steerLerp = Math.min(1, dt * (dist < 44 ? 6.5 : 3.2));
             const targetVx = (dx / dist) * desiredSpeed;
@@ -370,7 +412,7 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
             b.vx += (targetVx - b.vx) * steerLerp;
             b.vy += (targetVy - b.vy) * steerLerp;
             b.x += b.vx * dt;
-            b.y += b.vy * dt;
+            b.y = clamp(b.y + b.vy * dt, minY, maxY);
 
             if (Math.abs(b.vx) > 6) {
               const nextFacing = b.vx >= 0;
@@ -396,37 +438,34 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
             needsSync = true;
           }
 
-          // Gentle vertical velocity drift + soft sky boundary containment
-          const waveVy = Math.sin(elapsedSec * 0.65 + b.seed) * 9;
-          let targetVy = b.baseVy + waveVy + (b.isGliding ? 2.5 : -1.0);
-          if (b.y < minY) targetVy += (minY - b.y) * 0.6;
-          if (b.y > maxY) targetVy -= (b.y - maxY) * 0.6;
-          b.vy += (targetVy - b.vy) * Math.min(1, dt * 2.4);
+          // Gentle vertical wander constrained strictly inside the lower dithered horizon
+          const waveVy = Math.sin(elapsedSec * 0.65 + b.seed) * 7;
+          let targetVy = b.baseVy + waveVy + (b.isGliding ? 2.0 : -0.8);
+          if (b.y < minY + 12) targetVy += (minY + 12 - b.y) * 1.1;
+          if (b.y > maxY - 10) targetVy -= (b.y - (maxY - 10)) * 1.1;
+          b.vy += (targetVy - b.vy) * Math.min(1, dt * 2.8);
 
           b.x += b.vx * dt;
-          b.y += b.vy * dt;
+          b.y = clamp(b.y + b.vy * dt, minY, maxY);
 
-          // Respawn on opposite screen edge with fresh height, speed & size
           const offMargin = 56;
           if (b.vx > 0 && b.x > curW + offMargin) {
-            list[i] = createBird(b.id, curW, curH, "left");
+            list[i] = createBird(b.id, curW, curH, scrollNorm, "left");
             needsSync = true;
             continue;
           }
           if (b.vx < 0 && b.x < -offMargin) {
-            list[i] = createBird(b.id, curW, curH, "right");
+            list[i] = createBird(b.id, curW, curH, scrollNorm, "right");
             needsSync = true;
             continue;
           }
 
           b.facingRight = b.vx >= 0;
 
-          // Synchronized wing-stroke vertical bob:
-          // cos(0) = +1 (sinks on upstroke), cos(PI) = -1 (rises on downstroke)
           const phaseAngle =
             ((elapsedMs - b.flapDelayMs) / b.flapDurationMs) * Math.PI * 2;
           bobY = b.isGliding
-            ? Math.sin(elapsedSec * 1.6 + b.seed) * 1.4
+            ? Math.sin(elapsedSec * 1.6 + b.seed) * 1.3
             : Math.cos(phaseAngle) * b.bobAmplitude;
           tiltDeg = clamp((b.vy / 22) * 10, -10, 10);
         }
@@ -456,11 +495,13 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
     };
   }, [safeCount, reducedMotion]);
 
-  if (birds.length === 0) return null;
+  if (birds.length === 0 || !isDayOrTwilight) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[4] pointer-events-none select-none overflow-hidden"
+      ref={containerRef}
+      className="fixed inset-0 z-[4] pointer-events-none select-none overflow-hidden transition-opacity duration-300"
+      style={{ opacity: reducedMotion ? 1 : 0 }}
       aria-hidden="true"
     >
       {birds.map((bird) => (

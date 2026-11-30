@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { transition } from "@/lib/motion";
 import FadeContent from "@/components/ui/FadeContent";
-import { useNatureTheme } from "@/components/nature/NatureThemeContext";
+import { SectionSkyGlow } from "@/components/nature/SectionSkyGlow";
 import { TECH_ICONS } from "@/components/skills/techIcons";
 
 interface Skill {
@@ -87,14 +87,12 @@ function BrandIcon({
 }
 
 export function SkillsSection() {
-  const { atmosphere } = useNatureTheme();
-
   return (
     <section
       id="skills"
-      className="pt-2 pb-14 sm:pt-4 sm:pb-20 md:pt-6 md:pb-24 scroll-mt-24"
+      className="pt-2 pb-12 sm:pt-4 sm:pb-16 md:pt-6 md:pb-20 scroll-mt-24"
     >
-      <div className="max-w-4xl">
+      <div className="max-w-4xl mx-auto">
         <FadeContent
           blur
           duration={0.95}
@@ -109,44 +107,40 @@ export function SkillsSection() {
           </div>
         </FadeContent>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ ...transition.medium, delay: 0.08 }}
-          data-wildlife-obstacle
-          className="w-full space-y-5 sm:space-y-6"
-        >
-          {skillCategories.map((category) => (
-            <div
-              key={category.title}
-              className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5"
-            >
-              <span className="sm:w-44 shrink-0 font-sans text-[13.5px] sm:text-sm font-medium tracking-tight text-[var(--sky-fg)]/85">
-                {category.title}
-              </span>
+        <div className="relative">
+          <SectionSkyGlow variant="afterglow" />
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ ...transition.medium, delay: 0.08 }}
+            data-wildlife-obstacle
+            className="relative z-10 w-full rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-900/[0.07] shadow-[0_12px_36px_rgba(15,23,42,0.08)] divide-y divide-slate-900/[0.06]"
+          >
+            {skillCategories.map((category) => (
+              <div
+                key={category.title}
+                className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5 px-5 sm:px-7 py-4 sm:py-5"
+              >
+                <span className="sm:w-44 shrink-0 font-sans text-[13.5px] sm:text-sm font-medium tracking-tight text-[var(--sky-fg)]/85">
+                  {category.title}
+                </span>
 
-              <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                {category.skills.map((skill) => (
-                  <span
-                    key={skill.name}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] font-medium text-[var(--sky-fg)] backdrop-blur-sm transition-colors ${
-                      atmosphere.isDayTextDark
-                        ? "border-slate-900/12 bg-white/22 hover:bg-white/42"
-                        : "border-white/15 bg-white/[0.06] hover:bg-white/[0.14]"
-                    }`}
-                  >
-                    <BrandIcon
-                      id={skill.iconId}
-                      isLightSky={atmosphere.isDayTextDark}
-                    />
-                    <span>{skill.name}</span>
-                  </span>
-                ))}
+                <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                  {category.skills.map((skill) => (
+                    <span
+                      key={skill.name}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900/[0.08] bg-slate-900/[0.025] px-2.5 py-1 text-[12px] font-medium text-[var(--sky-fg)] transition-colors hover:bg-slate-900/[0.055]"
+                    >
+                      <BrandIcon id={skill.iconId} isLightSky={true} />
+                      <span>{skill.name}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </motion.div>
+            ))}
+          </motion.div>
+        </div>
       </div>
     </section>
   );

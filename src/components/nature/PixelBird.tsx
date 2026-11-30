@@ -86,16 +86,16 @@ const BODY_GRID: readonly string[] = [
   "................",
 ];
 
-// Slender lighter-orange wings (#ffb347 = L) with a thin 1px trailing/bottom edge (#8a3a1e = B),
-// zero outline on the top leading edge.
+// Sharper, unmistakable wing silhouettes (#ffb347 / #1e2430 = L, #8a3a1e / #12161f = B)
+// cleanly separated from the torso so they read crisp at 100% viewing distance.
 const WING_UP_GRID: readonly string[] = [
-  "................",
-  "...L............",
-  "...LL...........",
-  "....LLB.........",
-  ".....LLB........",
+  "..LL............",
+  "..LLL...........",
+  "...LLLB.........",
+  "....LLLB........",
   ".....LLLB.......",
-  "......BBB.......",
+  ".....LLLB.......",
+  "......BBBB......",
   "................",
   "................",
   "................",
@@ -109,11 +109,11 @@ const WING_MID_GRID: readonly string[] = [
   "................",
   "................",
   "................",
-  "................",
-  "....LLL.........",
-  ".....LLLB.......",
-  "......LLB.......",
-  ".......BB.......",
+  "..LLL...........",
+  "...LLLLB........",
+  "....LLLLB.......",
+  ".....LLLLB......",
+  ".......BBB......",
   "................",
   "................",
   "................",
@@ -130,13 +130,13 @@ const WING_DOWN_GRID: readonly string[] = [
   "................",
   "................",
   "......LLL.......",
-  "......LLB.......",
-  ".....LLB........",
-  ".....LB.........",
-  "....LB..........",
-  "....B...........",
-  "................",
-  "................",
+  ".....LLLLB......",
+  "....LLLLB.......",
+  "....LLLB........",
+  "...LLLB.........",
+  "...LLB..........",
+  "..LB............",
+  "...B............",
 ];
 
 // Snug folded light-orange wing + crisp 1px thin legs/feet when perched on the cursor.

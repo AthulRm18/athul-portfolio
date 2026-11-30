@@ -12,6 +12,7 @@ import {
 } from "framer-motion";
 import { projects, type Project } from "@/lib/data/projects";
 import { ProjectCard } from "@/components/work/ProjectCard";
+import { SectionSkyGlow } from "@/components/nature/SectionSkyGlow";
 import FadeContent from "@/components/ui/FadeContent";
 
 interface ScrollBendCardProps {
@@ -144,7 +145,7 @@ export function WorkSection() {
     >
       {/* Sticky sky-blended showcase driven smoothly by page scroll */}
       <div className="sticky top-12 sm:top-14 flex flex-col justify-start min-h-[84vh] pt-4 pb-2 sm:pt-6">
-        <div className="w-full">
+        <div className="w-full max-w-4xl mx-auto">
           <FadeContent
             blur
             duration={0.95}
@@ -154,7 +155,7 @@ export function WorkSection() {
           >
             <div
               data-wildlife-obstacle
-              className="mb-4 md:mb-5 w-fit"
+              className="mb-6 md:mb-8 w-fit"
             >
               <h2 className="text-3xl md:text-[3rem] font-bold tracking-tight text-[var(--sky-fg)]">
                 Recent projects
@@ -162,41 +163,44 @@ export function WorkSection() {
             </div>
           </FadeContent>
 
-          {/* Scroll-Bend Masked Window — wide clear focal band with gentle outer sky fade */}
-          <div className="mx-auto w-full max-w-[620px] relative flex items-center gap-5">
-            <div
-              className="relative h-[min(82vh,700px)] min-h-[500px] w-full overflow-hidden"
-              style={{
-                WebkitMaskImage:
-                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 86%, rgba(0,0,0,0.45) 94%, transparent 100%)",
-                maskImage:
-                  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 86%, rgba(0,0,0,0.45) 94%, transparent 100%)",
-              }}
-            >
-              {/* Center active card vertically inside the tall viewport window */}
-              <motion.div
+          {/* Scroll-Bend Showcase framed over subtle flowing Bayer pixel clouds */}
+          <div className="relative mx-auto w-full max-w-[620px] flex items-center gap-5">
+            <div className="relative w-full">
+              <SectionSkyGlow variant="sky" pad={46} />
+              <div
+                className="relative z-10 h-[min(82vh,700px)] min-h-[500px] w-full overflow-hidden"
                 style={{
-                  y: trackY,
-                  paddingTop: "clamp(42px, calc(min(82vh, 700px) * 0.5 - 178px), 172px)",
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 86%, rgba(0,0,0,0.45) 94%, transparent 100%)",
+                  maskImage:
+                    "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 86%, rgba(0,0,0,0.45) 94%, transparent 100%)",
                 }}
-                className="w-full px-1 sm:px-2"
               >
-                {projects.map((project, i) => (
-                  <ScrollBendCard
-                    key={project.id}
-                    project={project}
-                    index={i}
-                    total={projects.length}
-                    scrollYProgress={smoothProgress}
-                    velocitySpring={velocitySpring}
-                  />
-                ))}
-              </motion.div>
+                {/* Center active card vertically inside the tall viewport window */}
+                <motion.div
+                  style={{
+                    y: trackY,
+                    paddingTop: "clamp(42px, calc(min(82vh, 700px) * 0.5 - 178px), 172px)",
+                  }}
+                  className="w-full px-1 sm:px-2"
+                >
+                  {projects.map((project, i) => (
+                    <ScrollBendCard
+                      key={project.id}
+                      project={project}
+                      index={i}
+                      total={projects.length}
+                      scrollYProgress={smoothProgress}
+                      velocitySpring={velocitySpring}
+                    />
+                  ))}
+                </motion.div>
+              </div>
             </div>
 
-            {/* Minimal right progress indicator rail (matches ReactBits ScrollBend) */}
+            {/* Minimal right progress indicator rail */}
             <div
-              className="hidden sm:flex flex-col items-center gap-2.5 py-2"
+              className="relative z-10 hidden sm:flex flex-col items-center gap-2.5 py-2"
               aria-label="Project scroll navigation"
             >
               {projects.map((p, idx) => {

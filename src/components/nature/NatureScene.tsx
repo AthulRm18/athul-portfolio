@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useNatureTheme } from "./NatureThemeContext";
 import type { SkyAtmosphere } from "./skyAtmosphere";
+import { computeFooterMetrics, measureFooterProgress } from "./skyAtmosphere";
 import { skyFragmentShader, skyVertexShader } from "./natureShaders";
 
 interface BoatAgent {
@@ -26,6 +27,7 @@ interface DolphinAgent {
   peakHeight: number;
   exitSplashed: boolean;
   entrySplashed: boolean;
+  isTransient?: boolean;
 }
 
 interface SplashDroplet {
@@ -54,6 +56,26 @@ interface DolphinPalette {
   dark: string;
   belly: string;
   eye: string;
+}
+
+interface FireflyAgent {
+  xRatio: number;
+  yOffsetFrac: number;
+  driftPhase: number;
+  pulsePhase: number;
+  pulseSpeed: number;
+  side: "left" | "right";
+}
+
+interface ShootingStar {
+  active: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  duration: number;
+  cooldown: number;
 }
 
 // Pure orthogonal 22x14 pixel-art dolphin poses (facing right) — never rotated via float matrices
@@ -264,6 +286,7 @@ export function NatureScene() {
     const renderer = new THREE.WebGLRenderer({
       antialias: false,
       alpha: false,
+      precision: "highp",
       powerPreference: "high-performance",
     });
     const initDpr = Math.min(window.devicePixelRatio, 2);
@@ -279,6 +302,7 @@ export function NatureScene() {
     const uniforms = {
       uTime: { value: 0 },
       uScroll: { value: 0 },
+      uFooterProgress: { value: 0 },
       uResolution: { value: drawSize.clone() },
       uDpr: { value: initDpr },
       uMouse: { value: new THREE.Vector2(0.5, 0.5) },
@@ -382,9 +406,37 @@ export function NatureScene() {
     }));
     const splashes: SplashDroplet[] = [];
     const ripples: WaterRipple[] = [];
+    const clickedDolphins: DolphinAgent[] = [];
+
+    const fireflies: FireflyAgent[] = Array.from({ length: 10 }, (_, i) => {
+      const side = i < 5 ? "left" : "right";
+      return {
+        xRatio:
+          side === "left"
+            ? 0.03 + Math.random() * 0.24
+            : 0.73 + Math.random() * 0.24,
+        yOffsetFrac: 0.015 + Math.random() * 0.145,
+        driftPhase: Math.random() * Math.PI * 2,
+        pulsePhase: Math.random() * Math.PI * 2,
+        pulseSpeed: 1.1 + Math.random() * 1.1,
+        side,
+      };
+    });
+
+    const shootingStar: ShootingStar = {
+      active: false,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      life: 0,
+      duration: 0.65,
+      cooldown: 4.5 + Math.random() * 5.0,
+    };
 
     let scrollTarget = 0;
     let scrollCurrent = 0;
+    let footerProgressCurrent = 0;
     let mouseActiveTarget = 0;
 
     function updateScroll() {
@@ -393,6 +445,7 @@ export function NatureScene() {
         document.documentElement.scrollHeight - window.innerHeight
       );
       scrollTarget = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      footerProgressCurrent = measureFooterProgress();
     }
 
     function handlePointerMove(e: PointerEvent) {
@@ -404,10 +457,80 @@ export function NatureScene() {
       mouseActiveTarget = 0;
     }
 
+    function handlePointerDown(e: PointerEvent) {
+      if (prefersReducedMotion) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("a, button, input, textarea, select, [role='button']")) {
+        return;
+      }
+
+      const { footerOpacity, horizonNormY } = computeFooterMetrics(footerProgressCurrent);
+      if (footerOpacity < 0.25) return;
+
+      const horizonScreenY = (1 - horizonNormY) * height;
+      const waterHeight = Math.max(28, height - horizonScreenY);
+
+      if (e.clientY < horizonScreenY + 4 || e.clientY > height - 6) return;
+
+      const clickDepth = THREE.MathUtils.clamp(
+        (e.clientY - horizonScreenY) / waterHeight,
+        0.05,
+        0.90
+      );
+      const clickP =
+        width < 640
+          ? clickDepth < 0.34
+            ? 1
+            : 2
+          : clickDepth < 0.32
+            ? 1
+            : clickDepth < 0.65
+              ? 2
+              : 3;
+
+      const clickXRatio = THREE.MathUtils.clamp(e.clientX / Math.max(1, width), 0.08, 0.92);
+      const dir: 1 | -1 =
+        clickXRatio > 0.62 ? -1 : clickXRatio < 0.38 ? 1 : Math.random() < 0.5 ? 1 : -1;
+      const arcSpanRatio = 0.055 + clickDepth * 0.052;
+      const originXRatio = THREE.MathUtils.clamp(
+        clickXRatio + dir * arcSpanRatio * 0.36,
+        0.08,
+        0.92
+      );
+
+      if (clickedDolphins.length >= 4) {
+        clickedDolphins.shift();
+      }
+      clickedDolphins.push({
+        originXRatio,
+        arcSpanRatio,
+        depth: clickDepth,
+        dir,
+        state: "jumping",
+        timer: 0,
+        duration: 2.05 + clickDepth * 0.62,
+        peakHeight: (13 + clickDepth * 44) * (width < 640 ? 0.78 : 1),
+        exitSplashed: false,
+        entrySplashed: false,
+        isTransient: true,
+      });
+
+      ripples.push({
+        x: e.clientX,
+        surfaceY: horizonScreenY + waterHeight * clickDepth,
+        p: clickP,
+        life: 0,
+        maxLife: 0.9,
+      });
+    }
+
     updateScroll();
     window.addEventListener("resize", resize);
     window.addEventListener("scroll", updateScroll, { passive: true });
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("mouseleave", handlePointerLeave);
 
     const clock = new THREE.Clock();
@@ -425,6 +548,13 @@ export function NatureScene() {
       scrollCurrent += (scrollTarget - scrollCurrent) * Math.min(1, dt * 7.5);
       setScrollProximityRef.current(scrollCurrent);
 
+      const { footerOpacity, horizonNormY, contactReveal } =
+        computeFooterMetrics(footerProgressCurrent);
+      const footerEl = document.querySelector("[data-footer-sky]") as HTMLElement | null;
+      if (footerEl) {
+        footerEl.style.setProperty("--footer-contact-reveal", contactReveal.toFixed(3));
+      }
+
       renderer.getDrawingBufferSize(uniforms.uResolution.value);
 
       const atmo = atmosphereRef.current;
@@ -432,6 +562,7 @@ export function NatureScene() {
 
       uniforms.uTime.value = simTime;
       uniforms.uScroll.value = scrollCurrent;
+      uniforms.uFooterProgress.value = footerProgressCurrent;
       uniforms.uMouseActive.value = THREE.MathUtils.lerp(
         uniforms.uMouseActive.value,
         mouseActiveTarget,
@@ -499,9 +630,6 @@ export function NatureScene() {
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, width, height);
 
-      const footerReveal = THREE.MathUtils.smoothstep(scrollCurrent, 0.87, 0.985);
-      const footerOpacity = THREE.MathUtils.smoothstep(scrollCurrent, 0.86, 0.93);
-      const horizonNormY = THREE.MathUtils.lerp(-0.34, 0.37, footerReveal);
       const horizonScreenY = (1 - horizonNormY) * height;
 
       const rgb = (c: { r: number; g: number; b: number }) =>
@@ -539,8 +667,7 @@ export function NatureScene() {
           (1 - THREE.MathUtils.smoothstep(atmo.sunElevation, 0.16, 0.52));
 
         const makeDolphinPalette = (depth: number): DolphinPalette => {
-          const isFar = depth < 0.34;
-          const haze = isFar ? 0.30 : 0.08;
+          const haze = THREE.MathUtils.lerp(0.32, 0.04, THREE.MathUtils.clamp(depth / 0.85, 0, 1));
           const waterFog = mix(atmo.seaShallow, atmo.skyHorizon, 0.25);
           const sunRim = mix({ r: 1, g: 1, b: 1 }, atmo.sunColor, 0.45 * goldenLit);
           const nightTint = mix(atmo.seaDeep, atmo.moonColor, 0.38);
@@ -644,8 +771,17 @@ export function NatureScene() {
             });
           };
 
-          for (const d of dolphins) {
-            const p = width < 640 || d.depth < 0.34 ? 1 : 2;
+          const updateAndEnqueueDolphin = (d: DolphinAgent): boolean => {
+            const p =
+              width < 640
+                ? d.depth < 0.34
+                  ? 1
+                  : 2
+                : d.depth < 0.32
+                  ? 1
+                  : d.depth < 0.65 || !d.isTransient
+                    ? 2
+                    : 3;
             const surfaceY = horizonScreenY + waterHeight * d.depth;
 
             if (d.state === "waiting") {
@@ -661,15 +797,16 @@ export function NatureScene() {
                 d.exitSplashed = false;
                 d.entrySplashed = false;
               }
-              continue;
+              return true;
             }
 
             d.timer += dt;
             const u = d.timer / d.duration;
             if (u >= 1) {
+              if (d.isTransient) return false;
               d.state = "waiting";
               d.timer = 5.5 + Math.random() * 4.5;
-              continue;
+              return true;
             }
 
             const arcWidth = d.arcSpanRatio * width;
@@ -690,6 +827,7 @@ export function NatureScene() {
 
             const frameIdx: 0 | 1 | 2 = u < 0.30 ? 0 : u < 0.70 ? 1 : 2;
             const pal = makeDolphinPalette(d.depth);
+            const depthAlpha = d.depth < 0.34 ? 0.86 : 0.96;
             drawQueue.push({
               depth: d.depth,
               draw: () => {
@@ -702,11 +840,21 @@ export function NatureScene() {
                   frameIdx,
                   p,
                   pal,
-                  footerOpacity * (d.depth < 0.34 ? 0.86 : 0.96),
+                  footerOpacity * depthAlpha,
                   dolphinScratchCanvas
                 );
               },
             });
+            return true;
+          };
+
+          for (const d of dolphins) {
+            updateAndEnqueueDolphin(d);
+          }
+          for (let i = clickedDolphins.length - 1; i >= 0; i--) {
+            if (!updateAndEnqueueDolphin(clickedDolphins[i])) {
+              clickedDolphins.splice(i, 1);
+            }
           }
         }
 
@@ -764,6 +912,79 @@ export function NatureScene() {
           ctx.fillRect(Math.round(sp.x), Math.round(sp.y), sp.p, sp.p);
           ctx.restore();
         }
+
+        // ── Nighttime Pixel Fireflies (near pines & shore) + Occasional Shooting Star ──
+        if (atmo.phase === "Night") {
+          for (const ff of fireflies) {
+            const wanderX =
+              Math.sin(simTime * 0.45 + ff.driftPhase) * 14 +
+              Math.cos(simTime * 0.23 + ff.driftPhase * 1.7) * 8;
+            const wanderY =
+              Math.cos(simTime * 0.55 + ff.pulsePhase) * 8 +
+              Math.sin(simTime * 0.31 + ff.driftPhase) * 5;
+            const fx = Math.round(ff.xRatio * width + wanderX);
+            const fy = Math.round(
+              horizonScreenY - height * ff.yOffsetFrac + wanderY
+            );
+
+            const glowWave =
+              0.5 + 0.5 * Math.sin(simTime * ff.pulseSpeed + ff.pulsePhase);
+            const alpha = glowWave * glowWave * footerOpacity * 0.88;
+            if (alpha <= 0.04) continue;
+
+            ctx.save();
+            ctx.globalAlpha = alpha * 0.28;
+            ctx.fillStyle = "#b8f26b";
+            ctx.fillRect(fx - 1, fy - 1, 4, 4);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = "#f2ff9e";
+            ctx.fillRect(fx, fy, 2, 2);
+            ctx.restore();
+          }
+
+          if (!prefersReducedMotion) {
+            if (!shootingStar.active) {
+              shootingStar.cooldown -= dt;
+              if (shootingStar.cooldown <= 0) {
+                const goRight = Math.random() < 0.5;
+                shootingStar.active = true;
+                shootingStar.life = 0;
+                shootingStar.duration = 0.55 + Math.random() * 0.22;
+                shootingStar.x = width * (goRight ? 0.18 + Math.random() * 0.32 : 0.5 + Math.random() * 0.32);
+                shootingStar.y = height * (0.08 + Math.random() * 0.18);
+                shootingStar.vx = (goRight ? 1 : -1) * (360 + Math.random() * 140);
+                shootingStar.vy = 110 + Math.random() * 70;
+              }
+            } else {
+              shootingStar.life += dt;
+              if (shootingStar.life >= shootingStar.duration) {
+                shootingStar.active = false;
+                shootingStar.cooldown = 9.0 + Math.random() * 8.0;
+              } else {
+                const u = shootingStar.life / shootingStar.duration;
+                const envelope = Math.sin(u * Math.PI);
+                const sx = shootingStar.x + shootingStar.vx * shootingStar.life;
+                const sy = shootingStar.y + shootingStar.vy * shootingStar.life;
+                const len = Math.hypot(shootingStar.vx, shootingStar.vy) || 1;
+                const ux = shootingStar.vx / len;
+                const uy = shootingStar.vy / len;
+
+                ctx.save();
+                for (let t = 0; t < 12; t++) {
+                  const tx = Math.round(sx - ux * t * 3);
+                  const ty = Math.round(sy - uy * t * 3);
+                  if (ty >= horizonScreenY - 10) continue;
+                  const segAlpha = envelope * footerOpacity * (1 - t / 12) * 0.9;
+                  ctx.globalAlpha = segAlpha;
+                  ctx.fillStyle = t < 2 ? "#ffffff" : "#9ec8ff";
+                  const sz = t < 2 ? 2 : 1;
+                  ctx.fillRect(tx, ty, sz, sz);
+                }
+                ctx.restore();
+              }
+            }
+          }
+        }
       }
     }
 
@@ -774,6 +995,7 @@ export function NatureScene() {
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", updateScroll);
       window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("mouseleave", handlePointerLeave);
       quadGeom.dispose();
       quadMat.dispose();

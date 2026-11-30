@@ -1,6 +1,7 @@
 "use client";
 
 import FadeContent from "@/components/ui/FadeContent";
+import { SectionSkyGlow } from "@/components/nature/SectionSkyGlow";
 
 interface Achievement {
   placement: string;
@@ -133,9 +134,9 @@ export function AchievementsSection() {
   return (
     <section
       id="achievements"
-      className="pt-8 pb-[18vh] sm:pt-12 sm:pb-[22vh] md:pb-[24vh] scroll-mt-24"
+      className="pt-8 pb-[12vh] sm:pt-12 sm:pb-[14vh] scroll-mt-24"
     >
-      <div className="max-w-2xl">
+      <div className="max-w-4xl mx-auto">
         <FadeContent
           blur
           duration={0.95}
@@ -150,59 +151,62 @@ export function AchievementsSection() {
           </div>
         </FadeContent>
 
-        <FadeContent
-          blur
-          duration={0.9}
-          stagger={0.1}
-          staggerFrom="start"
-          ease="power2.out"
-          initialOpacity={0}
-          threshold={0.18}
-          data-wildlife-obstacle
-          className="space-y-6"
-        >
-          {achievements.map((item) => (
-            <div
-              key={`${item.placement}-${item.event}`}
-              className="flex items-start gap-3"
-            >
-              <span className="mt-0.5 shrink-0 inline-flex items-center justify-center w-5 h-5">
-                <PixelGridIcon
-                  rows={item.isFirstPlace ? TROPHY_ROWS : MEDAL_ROWS}
-                  viewBox="0 0 16 16"
-                  className="w-5 h-5"
-                />
-              </span>
+        <div className="relative">
+          <SectionSkyGlow variant="mist" />
+          <FadeContent
+            blur
+            duration={0.9}
+            stagger={0.1}
+            staggerFrom="start"
+            ease="power2.out"
+            initialOpacity={0}
+            threshold={0.18}
+            data-wildlife-obstacle
+            className="relative z-10 w-full rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-900/[0.07] shadow-[0_12px_36px_rgba(15,23,42,0.08)] divide-y divide-slate-900/[0.06]"
+          >
+            {achievements.map((item) => (
+              <div
+                key={`${item.placement}-${item.event}`}
+                className="flex items-start gap-3 px-5 sm:px-7 py-5"
+              >
+                <span className="mt-0.5 shrink-0 inline-flex items-center justify-center w-5 h-5">
+                  <PixelGridIcon
+                    rows={item.isFirstPlace ? TROPHY_ROWS : MEDAL_ROWS}
+                    viewBox="0 0 16 16"
+                    className="w-5 h-5"
+                  />
+                </span>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex items-baseline justify-between gap-4">
-                  <p className="text-[15px] sm:text-base leading-snug tracking-tight text-[var(--sky-fg)]">
-                    <span className="font-semibold">{item.placement}</span>
-                    <span className="mx-2 text-[var(--sky-dim)]">—</span>
-                    <span className="text-[var(--sky-muted)]">{item.event}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <p className="text-[15px] sm:text-base leading-snug tracking-tight text-[var(--sky-fg)]">
+                      <span className="font-semibold">{item.placement}</span>
+                      <span className="mx-2 text-[var(--sky-dim)]">—</span>
+                      <span className="text-[var(--sky-muted)]">{item.event}</span>
+                    </p>
+
+                    <span className="shrink-0 font-mono text-xs sm:text-[13px] text-[var(--sky-dim)] tabular-nums">
+                      {item.year}
+                    </span>
+                  </div>
+
+                  <p className="mt-1 text-[13.5px] sm:text-sm leading-relaxed text-[var(--sky-muted)]">
+                    {item.description.split(item.repoLabel)[0]}
+                    <a
+                      href={item.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-[var(--sky-fg)] underline underline-offset-4 decoration-[var(--sky-border-strong)] hover:opacity-75 transition-opacity"
+                    >
+                      {item.repoLabel}
+                    </a>
+                    {item.description.split(item.repoLabel)[1]}
                   </p>
-
-                  <span className="shrink-0 font-mono text-xs sm:text-[13px] text-[var(--sky-dim)] tabular-nums">
-                    {item.year}
-                  </span>
                 </div>
-
-                <p className="mt-1 text-[13.5px] sm:text-sm leading-relaxed text-[var(--sky-muted)]">
-                  {item.description.split(item.repoLabel)[0]}
-                  <a
-                    href={item.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-[var(--sky-fg)] underline underline-offset-4 decoration-[var(--sky-border-strong)] hover:opacity-75 transition-opacity"
-                  >
-                    {item.repoLabel}
-                  </a>
-                  {item.description.split(item.repoLabel)[1]}
-                </p>
               </div>
-            </div>
-          ))}
-        </FadeContent>
+            ))}
+          </FadeContent>
+        </div>
       </div>
     </section>
   );

@@ -17,7 +17,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
     >
       <Link
         href={`/work/${project.slug}`}
-        className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl bg-[var(--sky-card)] backdrop-blur-xl border border-[var(--sky-border)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--sky-card-hover)] hover:border-[var(--sky-border-strong)] hover:shadow-[0_24px_48px_rgba(0,0,0,0.14)]"
+        className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl bg-[var(--sky-card)] backdrop-blur-xl border border-[var(--sky-border)] shadow-[0_14px_40px_rgba(15,23,42,0.06)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--sky-card-hover)] hover:border-[var(--sky-border-strong)] hover:shadow-[0_24px_48px_rgba(15,23,42,0.10)]"
       >
         {/* Subtle pixel shimmer along top edge (mirrors Get in Touch card) */}
         <div

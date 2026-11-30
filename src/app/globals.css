@@ -373,6 +373,21 @@
   color: var(--sky-fg);
 }
 
+/* Crisp dark-on-white tokens for middle content sections over the white paper backdrop */
+.middle-paper-theme {
+  --sky-fg: #0f172a;
+  --sky-muted: rgba(15, 23, 42, 0.72);
+  --sky-dim: rgba(15, 23, 42, 0.56);
+  --sky-card: rgba(255, 255, 255, 0.92);
+  --sky-card-hover: rgba(255, 255, 255, 0.99);
+  --sky-border: rgba(15, 23, 42, 0.08);
+  --sky-border-strong: rgba(15, 23, 42, 0.16);
+  --sky-chip: rgba(255, 255, 255, 0.88);
+  --sky-input: rgba(255, 255, 255, 0.94);
+  --sky-stripe: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+
 /* Crisp stepped 4-frame wingbeat animation for PixelBird (up -> mid -> down -> mid) */
 @keyframes bird-flap-up {
   0% {
@@ -435,4 +450,26 @@
     animation: none;
     opacity: 1;
   }
+  .section-cloud-drift,
+  .section-cloud-drift-slow {
+    animation: none;
+  }
+}
+
+@keyframes section-cloud-sway {
+  0%,
+  100% {
+    transform: translate3d(-1.5%, 0%, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(1.8%, -1.2%, 0) scale(1.04);
+  }
+}
+
+.section-cloud-drift {
+  animation: section-cloud-sway 18s ease-in-out infinite;
+}
+
+.section-cloud-drift-slow {
+  animation: section-cloud-sway 26s ease-in-out infinite reverse;
 }

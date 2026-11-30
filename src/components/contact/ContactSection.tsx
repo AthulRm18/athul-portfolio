@@ -4,7 +4,6 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, Loader2, Send, X } from "lucide-react";
 import { site, gmailComposeUrl } from "@/lib/data/site";
-import FadeContent from "@/components/ui/FadeContent";
 
 const WEB3FORMS_KEY = "1ecec8e7-6d75-41d4-9c4b-803d8299fc78";
 
@@ -73,18 +72,18 @@ export function ContactSection() {
   };
 
   return (
-    <section id="contact" className="pt-8 pb-4 sm:pt-10 sm:pb-6 scroll-mt-20">
+    <section className="w-full">
       <div className="max-w-xl mx-auto text-center">
-        <FadeContent
-          blur
-          duration={0.9}
-          stagger={0.1}
-          staggerFrom="start"
-          ease="power2.out"
-          initialOpacity={0}
-          threshold={0.18}
+        <div
           data-wildlife-obstacle
-          className="flex flex-col items-center"
+          className="flex flex-col items-center transition-[opacity,transform,filter] duration-150 ease-out"
+          style={{
+            opacity: "var(--footer-contact-reveal, 1)",
+            transform:
+              "translate3d(0, calc((1 - var(--footer-contact-reveal, 1)) * 18px), 0)",
+            filter:
+              "blur(calc((1 - var(--footer-contact-reveal, 1)) * 6px))",
+          }}
         >
           <h2 className="text-3xl sm:text-[2.75rem] font-bold tracking-tight text-[var(--sky-fg)] leading-tight">
             Get in Touch
@@ -149,7 +148,7 @@ export function ContactSection() {
               GitHub
             </a>
           </div>
-        </FadeContent>
+        </div>
 
         {/* Expandable compact glass message form when "Let's connect" is toggled */}
         <AnimatePresence>
