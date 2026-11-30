@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useNatureTheme } from "./NatureThemeContext";
 import type { RGB, SkyAtmosphere } from "./skyAtmosphere";
 
@@ -103,7 +103,6 @@ export function SectionSkyGlow({
   const { atmosphere } = useNatureTheme();
   const atmoRef = useRef<SkyAtmosphere>(atmosphere);
   const repaintRef = useRef<(() => void) | null>(null);
-  const [lit, setLit] = useState(false);
 
   useEffect(() => {
     atmoRef.current = atmosphere;
@@ -125,10 +124,12 @@ export function SectionSkyGlow({
     let gw = 160;
     let gh = 90;
     let imgData = ctx.createImageData(gw, gh);
-    let visible = true;
+    let visible = false;
     let rafId = 0;
     let simTime = 0;
     let lastDraw = 0;
+    let bloomTarget = prefersReducedMotion ? 1 : 0;
+    let bloomCurrent = prefersReducedMotion ? 1 : 0;
 
     const measure = () => {
       const rect = canvas.getBoundingClientRect();
@@ -193,10 +194,10 @@ export function SectionSkyGlow({
           const dy = Math.max(0, cy - boxHalfH);
           const sdfTexels = Math.hypot(dx, dy) - cornerR;
 
-          // Ultra-calm organic cloud wave lobes around perimeter
+          // Subtle organic cloud wave lobes drifting calmly around perimeter
           const waveLobe =
-            (gradNoise(u * 4.2 + phaseSeed - timeSec * 0.008, v * 3.4 + phaseSeed) - 0.5) * 0.36 +
-            (gradNoise(u * 9.0 - timeSec * 0.005, v * 7.5 + phaseSeed * 1.9) - 0.5) * 0.15;
+            (gradNoise(u * 4.2 + phaseSeed - timeSec * 0.013, v * 3.4 + phaseSeed) - 0.5) * 0.38 +
+            (gradNoise(u * 9.0 - timeSec * 0.008, v * 7.5 + phaseSeed * 1.9) - 0.5) * 0.16;
 
           const normOut = sdfTexels / reach;
           const organicFade = clamp01(1 - (normOut + waveLobe));
@@ -221,8 +222,8 @@ export function SectionSkyGlow({
             col = mixRgb(col, glowWarm, warmBand);
           }
 
-          // Very gently drifting Hero clouds inside the spread-out halo
-          const driftX = u * 2.4 - timeSec * 0.011 + phaseSeed;
+          // Smoothly flowing Hero clouds drifting across the halo
+          const driftX = u * 2.4 - timeSec * 0.018 + phaseSeed;
           const cRaw = fbm3(driftX * 1.4, v * 1.9 + phaseSeed * 0.35);
           const cSoft = smoothstep(0.42, 0.68, cRaw);
           const cStep = Math.floor(cSoft * 6 + bayer) / 6;
@@ -256,8 +257,34 @@ export function SectionSkyGlow({
       ctx.putImageData(imgData, 0, 0);
     };
 
+    const computeBloomTarget = () => {
+      if (prefersReducedMotion) return 1;
+      const host = canvas.parentElement ?? canvas;
+      const rect = host.getBoundingClientRect();
+      const vh = Math.max(1, window.innerHeight);
+      // Use upper-card focal point so tall cards start blooming smoothly on entry
+      const focusY = Math.min(rect.top + 150, (rect.top + rect.bottom) * 0.5);
+      // Emerge gracefully from behind the card as it enters lower viewport (95% -> 56%)
+      const raw = clamp01((0.95 * vh - focusY) / (0.39 * vh));
+      return smoothstep(0, 1, raw);
+    };
+
+    const applyBloomStyle = (val: number) => {
+      const scale = 0.91 + 0.09 * val;
+      canvas.style.opacity = val.toFixed(3);
+      canvas.style.transform = `scale(${scale.toFixed(4)})`;
+    };
+
+    const handleScroll = () => {
+      bloomTarget = computeBloomTarget();
+    };
+
     measure();
     drawFrame(0);
+    bloomTarget = computeBloomTarget();
+    bloomCurrent = bloomTarget;
+    applyBloomStyle(bloomCurrent);
+
     repaintRef.current = () => {
       lastDraw = 0;
       drawFrame(simTime);
@@ -266,39 +293,52 @@ export function SectionSkyGlow({
     const ro = new ResizeObserver(() => {
       measure();
       drawFrame(simTime);
+      bloomTarget = computeBloomTarget();
     });
     ro.observe(canvas);
 
     const io = new IntersectionObserver(
       (entries) => {
-        const isIn = entries[0]?.isIntersecting ?? false;
-        visible = isIn;
-        if (isIn) setLit(true);
+        visible = entries[0]?.isIntersecting ?? false;
+        if (visible) bloomTarget = computeBloomTarget();
       },
-      { threshold: 0.08, rootMargin: "40px" }
+      { rootMargin: "120px" }
     );
     io.observe(canvas);
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll, { passive: true });
 
     if (!prefersReducedMotion) {
       let prevNow = performance.now();
       const tick = (now: number) => {
         rafId = window.requestAnimationFrame(tick);
-        const dt = (now - prevNow) / 1000;
+        const dt = Math.min(0.05, (now - prevNow) / 1000);
         prevNow = now;
-        simTime += Math.min(0.05, dt);
+        simTime += dt;
 
-        if (visible && now - lastDraw >= 45) {
+        bloomTarget = computeBloomTarget();
+        if (Math.abs(bloomTarget - bloomCurrent) > 0.002) {
+          // Smooth responsive ease (~not too slow, not too snappy) as user scrolls
+          bloomCurrent += (bloomTarget - bloomCurrent) * Math.min(1, dt * 6.5);
+          applyBloomStyle(bloomCurrent);
+        } else if (bloomCurrent !== bloomTarget) {
+          bloomCurrent = bloomTarget;
+          applyBloomStyle(bloomCurrent);
+        }
+
+        if (visible && bloomCurrent > 0.01 && now - lastDraw >= 45) {
           lastDraw = now;
           drawFrame(simTime);
         }
       };
       rafId = window.requestAnimationFrame(tick);
-    } else {
-      setLit(true);
     }
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
       repaintRef.current = null;
       ro.disconnect();
       io.disconnect();
@@ -310,15 +350,15 @@ export function SectionSkyGlow({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className={`pointer-events-none absolute z-0 transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        lit ? "opacity-100" : "opacity-0"
-      } ${className}`}
+      className={`pointer-events-none absolute z-0 will-change-[transform,opacity] ${className}`}
       style={{
         imageRendering: "pixelated",
         top: -pad,
         left: -pad,
         width: `calc(100% + ${spanPx}px)`,
         height: `calc(100% + ${spanPx}px)`,
+        opacity: 0,
+        transform: "scale(0.91)",
       }}
     />
   );

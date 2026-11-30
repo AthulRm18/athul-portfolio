@@ -89,18 +89,18 @@ export function ContactSection() {
             Get in Touch
           </h2>
 
-          <p className="mt-3.5 max-w-md text-[14px] sm:text-[15px] text-[var(--sky-muted)] leading-relaxed">
+          <p className="mt-3.5 max-w-md text-[14px] sm:text-[15px] text-[var(--sky-fg)]/90 sm:text-[var(--sky-muted)] leading-relaxed">
             Have a project, idea, or role in mind? I&apos;d love to hear from
             you — tell me a little about it.
           </p>
 
           {/* Direct email link + copy action floating cleanly on sky */}
-          <div className="mt-4 inline-flex items-center gap-2 text-sm text-[var(--sky-fg)]">
+          <div className="mt-4 inline-flex items-center gap-1.5 sm:gap-2 text-sm text-[var(--sky-fg)] rounded-full bg-[var(--sky-chip)] pl-3.5 pr-1.5 py-1 backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:shadow-none">
             <a
               href={gmailComposeUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-4 decoration-[var(--sky-border-strong)] font-medium hover:opacity-80 transition-opacity"
+              className="underline underline-offset-4 decoration-[var(--sky-fg)]/40 sm:decoration-[var(--sky-border-strong)] font-medium hover:opacity-80 transition-opacity"
             >
               {site.email}
             </a>
@@ -109,7 +109,7 @@ export function ContactSection() {
               onClick={handleCopyEmail}
               aria-label="Copy email address"
               title="Copy email address"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--sky-muted)] hover:text-[var(--sky-fg)] hover:bg-[var(--sky-chip)] transition-colors cursor-pointer"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--sky-fg)]/85 sm:text-[var(--sky-muted)] hover:text-[var(--sky-fg)] hover:bg-[var(--sky-chip)] transition-colors cursor-pointer"
             >
               {copied ? (
                 <Check className="w-3.5 h-3.5 text-emerald-500" />

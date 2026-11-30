@@ -8,9 +8,9 @@ export function PondFooter() {
     <footer
       id="contact"
       data-footer-sky
-      className="relative min-h-[88vh] sm:min-h-[90vh] flex flex-col justify-between pt-[13vh] sm:pt-[15vh] pb-16 sm:pb-5 scroll-mt-14"
+      className="relative min-h-[88vh] sm:min-h-[90vh] flex flex-col justify-between pt-[8vh] sm:pt-[15vh] pb-16 sm:pb-5 scroll-mt-14"
     >
-      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-[5vh] sm:pt-[7vh]">
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-[3vh] sm:pt-[7vh]">
         <ContactSection />
       </div>
       <div className="w-full px-5 sm:px-8 flex items-end justify-start pointer-events-none">

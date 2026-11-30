@@ -24,8 +24,9 @@ interface ScrollBendCardProps {
 }
 
 const CARD_HEIGHT_PX = 356;
-const CARD_GAP_PX = 52;
+const CARD_GAP_PX = 76;
 const CARD_STEP_PX = CARD_HEIGHT_PX + CARD_GAP_PX;
+const GLOW_VARIANTS = ["sky", "afterglow", "mist"] as const;
 
 function ScrollBendCard({
   project,
@@ -82,9 +83,15 @@ function ScrollBendCard({
         transformPerspective: 1100,
         transformStyle: "preserve-3d",
       }}
-      className="w-full origin-center will-change-transform"
+      className="relative w-full origin-center will-change-transform"
     >
-      <ProjectCard project={project} />
+      <SectionSkyGlow
+        variant={GLOW_VARIANTS[index % GLOW_VARIANTS.length]}
+        pad={52}
+      />
+      <div className="relative z-10 h-full w-full">
+        <ProjectCard project={project} />
+      </div>
     </motion.div>
   );
 }
@@ -163,10 +170,9 @@ export function WorkSection() {
             </div>
           </FadeContent>
 
-          {/* Scroll-Bend Showcase framed over subtle flowing Bayer pixel clouds */}
-          <div className="relative mx-auto w-full max-w-[620px] flex items-center gap-5">
+          {/* Scroll-Bend Showcase where each card blooms with its own sky-cloud shadow */}
+          <div className="relative mx-auto w-full max-w-[740px] flex items-center gap-3 sm:gap-5">
             <div className="relative w-full">
-              <SectionSkyGlow variant="sky" pad={46} />
               <div
                 className="relative z-10 h-[min(82vh,700px)] min-h-[500px] w-full overflow-hidden"
                 style={{
@@ -182,7 +188,7 @@ export function WorkSection() {
                     y: trackY,
                     paddingTop: "clamp(42px, calc(min(82vh, 700px) * 0.5 - 178px), 172px)",
                   }}
-                  className="w-full px-1 sm:px-2"
+                  className="w-full px-7 sm:px-14"
                 >
                   {projects.map((project, i) => (
                     <ScrollBendCard

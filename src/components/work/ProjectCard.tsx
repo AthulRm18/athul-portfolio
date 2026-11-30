@@ -13,11 +13,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <article
       data-wildlife-obstacle
-      className="w-full"
+      className="w-full h-full"
     >
       <Link
         href={`/work/${project.slug}`}
-        className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl bg-[var(--sky-card)] backdrop-blur-xl border border-[var(--sky-border)] shadow-[0_14px_40px_rgba(15,23,42,0.06)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--sky-card-hover)] hover:border-[var(--sky-border-strong)] hover:shadow-[0_24px_48px_rgba(15,23,42,0.10)]"
+        className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl bg-white/95 backdrop-blur-xl border border-slate-900/[0.07] shadow-[0_12px_36px_rgba(15,23,42,0.08)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-white hover:border-slate-900/[0.12] hover:shadow-[0_20px_44px_rgba(15,23,42,0.11)]"
       >
         {/* Subtle pixel shimmer along top edge (mirrors Get in Touch card) */}
         <div

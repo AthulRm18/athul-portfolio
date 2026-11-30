@@ -28,7 +28,7 @@ export function AboutSection() {
   return (
     <section
       id="about"
-      className="min-h-screen flex flex-col justify-center pt-24 sm:pt-28 pb-16 sm:pb-24 scroll-mt-24"
+      className="min-h-screen flex flex-col justify-center pt-20 pb-24 sm:pt-28 sm:pb-24 scroll-mt-24"
     >
       <motion.div
         variants={stagger.container}
@@ -104,12 +104,12 @@ export function AboutSection() {
             <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
           </Link>
 
-          <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-2 text-[13px] font-mono text-[var(--sky-dim)] pl-1">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-x-5 sm:gap-y-2 text-[13px] font-mono text-[var(--sky-fg)] sm:text-[var(--sky-dim)] sm:pl-1">
             <a
               href={gmailComposeUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[var(--sky-fg)] transition-colors"
+              className="rounded-full bg-[var(--sky-chip)] px-3 py-1.5 backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] hover:text-[var(--sky-fg)] transition-colors sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:shadow-none"
             >
               Email
             </a>
@@ -117,7 +117,7 @@ export function AboutSection() {
               href={site.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[var(--sky-fg)] transition-colors"
+              className="rounded-full bg-[var(--sky-chip)] px-3 py-1.5 backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] hover:text-[var(--sky-fg)] transition-colors sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:shadow-none"
             >
               GitHub
             </a>
@@ -125,13 +125,13 @@ export function AboutSection() {
               href={site.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[var(--sky-fg)] transition-colors"
+              className="rounded-full bg-[var(--sky-chip)] px-3 py-1.5 backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] hover:text-[var(--sky-fg)] transition-colors sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:shadow-none"
             >
               LinkedIn
             </a>
             <Link
               href="#work"
-              className="hover:text-[var(--sky-fg)] transition-colors"
+              className="rounded-full bg-[var(--sky-chip)] px-3 py-1.5 backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] hover:text-[var(--sky-fg)] transition-colors sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:shadow-none"
             >
               Projects ↓
             </Link>
