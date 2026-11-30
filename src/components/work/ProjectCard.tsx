@@ -55,7 +55,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
             {project.hook}
           </p>
 
-          <span className="mt-2 inline-flex w-fit items-center gap-2 rounded-full border border-[var(--sky-border-strong)] bg-[var(--sky-chip)] px-4 py-2 text-[12.5px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-all duration-300 group-hover:bg-[var(--sky-card-hover)]">
+          <span className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-slate-900/[0.04] px-4 py-2 text-[12.5px] font-medium text-[var(--sky-fg)] transition-all duration-300 group-hover:bg-slate-900/[0.08]">
             Read more
             <svg
               className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5"

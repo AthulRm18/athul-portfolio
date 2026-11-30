@@ -66,7 +66,7 @@ export function NatureControls() {
         onClick={toggleSound}
         aria-label={soundEnabled ? "Mute ambient breeze" : "Unmute ambient breeze"}
         title={soundEnabled ? "Mute ambience" : "Play ambient sound"}
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--sky-border)] bg-[var(--sky-chip)] text-[var(--sky-fg)] backdrop-blur-md transition-colors hover:bg-[var(--sky-card-hover)] cursor-pointer"
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--sky-chip)] text-[var(--sky-fg)] backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)] cursor-pointer"
       >
         {soundEnabled ? (
           <Volume2 className="w-3.5 h-3.5" />
@@ -81,7 +81,7 @@ export function NatureControls() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="Open sun and time controls"
-        className="flex h-8 items-center gap-1.5 rounded-full border border-[var(--sky-border)] bg-[var(--sky-chip)] px-2.5 sm:px-3 text-[11px] sm:text-[12px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-colors hover:bg-[var(--sky-card-hover)] cursor-pointer"
+        className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--sky-chip)] px-2.5 sm:px-3 text-[11px] sm:text-[12px] font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)] cursor-pointer"
       >
         <PhaseIcon phase={atmosphere.phase} />
         <span className="hidden sm:inline opacity-75">

@@ -98,7 +98,7 @@ export function AboutSection() {
         >
           <Link
             href="#contact"
-            className="group inline-flex items-center gap-2 rounded-full border border-[var(--sky-border-strong)] bg-[var(--sky-chip)] px-5 py-2.5 text-sm font-medium text-[var(--sky-fg)] backdrop-blur-md transition-all duration-300 hover:bg-[var(--sky-card-hover)]"
+            className="group inline-flex items-center gap-2 rounded-full bg-[var(--sky-chip)] px-5 py-2.5 text-sm font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_6px_20px_rgba(15,23,42,0.12)] transition-all duration-300 hover:bg-[var(--sky-card-hover)]"
           >
             Let&apos;s connect
             <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />

@@ -124,7 +124,7 @@ export function ContactSection() {
             <button
               type="button"
               onClick={() => setComposerOpen((prev) => !prev)}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--sky-border)] bg-[var(--sky-card)] px-5 py-2.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-all duration-300 hover:bg-[var(--sky-card-hover)] hover:border-[var(--sky-border-strong)] cursor-pointer shadow-sm"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--sky-card)] px-5 py-2.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-all duration-300 hover:bg-[var(--sky-card-hover)] cursor-pointer shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
             >
               <span>Let&apos;s connect</span>
               <Send className="w-3.5 h-3.5 opacity-80" />
@@ -134,7 +134,7 @@ export function ContactSection() {
               href={site.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center rounded-full border border-[var(--sky-border)] bg-[var(--sky-chip)] px-4 py-2.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-colors hover:bg-[var(--sky-card-hover)]"
+              className="inline-flex items-center rounded-full bg-[var(--sky-chip)] px-4 py-2.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_4px_16px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)]"
             >
               LinkedIn
             </a>
@@ -143,7 +143,7 @@ export function ContactSection() {
               href={site.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center rounded-full border border-[var(--sky-border)] bg-[var(--sky-chip)] px-4 py-2.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-colors hover:bg-[var(--sky-card-hover)]"
+              className="inline-flex items-center rounded-full bg-[var(--sky-chip)] px-4 py-2.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_4px_16px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)]"
             >
               GitHub
             </a>
