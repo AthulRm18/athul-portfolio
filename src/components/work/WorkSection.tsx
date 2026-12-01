@@ -1,158 +1,243 @@
 "use client";
 
-import { useRef, useState } from "react";
-import {
-  motion,
-  useMotionValueEvent,
-  useScroll,
-  useSpring,
-  useTransform,
-  useVelocity,
-  type MotionValue,
-} from "framer-motion";
-import { projects, type Project } from "@/lib/data/projects";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { projects } from "@/lib/data/projects";
 import { ProjectCard } from "@/components/work/ProjectCard";
-import { SectionSkyGlow } from "@/components/nature/SectionSkyGlow";
 import FadeContent from "@/components/ui/FadeContent";
 
-interface ScrollBendCardProps {
-  project: Project;
-  index: number;
-  total: number;
-  scrollYProgress: MotionValue<number>;
-  velocitySpring: MotionValue<number>;
+function wrapNeg(value: number, cycle: number): number {
+  if (cycle <= 0) return 0;
+  let m = value % cycle;
+  if (m > 0) m -= cycle;
+  return m;
 }
 
-const CARD_HEIGHT_PX = 356;
-const CARD_GAP_PX = 76;
-const CARD_STEP_PX = CARD_HEIGHT_PX + CARD_GAP_PX;
-const GLOW_VARIANTS = ["sky", "afterglow", "mist"] as const;
+const EDGE_BAYER = [
+  0 / 16, 8 / 16, 2 / 16, 10 / 16,
+  12 / 16, 4 / 16, 14 / 16, 6 / 16,
+  3 / 16, 11 / 16, 1 / 16, 9 / 16,
+  15 / 16, 7 / 16, 13 / 16, 5 / 16,
+];
 
-function ScrollBendCard({
-  project,
-  index,
-  total,
-  scrollYProgress,
-  velocitySpring,
-}: ScrollBendCardProps) {
-  const centerProgress = total > 1 ? index / (total - 1) : 0;
+function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  // ReactBits ScrollBend-style cylindrical curve: bends back/forward & scales smoothly relative to focal center
-  const distanceFromCenter = useTransform(
-    scrollYProgress,
-    (p) => (p - centerProgress) * Math.max(1, total - 1)
-  );
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-  const rotateX = useTransform(
-    [distanceFromCenter, velocitySpring],
-    ([dist, vel]: number[]) => {
-      const clampedDist = Math.max(-1.6, Math.min(1.6, dist));
-      const velFlex = Math.max(-6, Math.min(6, vel * 0.0028));
-      return clampedDist * 14 + velFlex;
-    }
-  );
+    const PIX = 4;
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const gw = Math.max(4, Math.ceil(rect.width / PIX));
+      const gh = Math.max(16, Math.ceil(rect.height / PIX));
+      canvas.width = gw;
+      canvas.height = gh;
+      const img = ctx.createImageData(gw, gh);
+      const data = img.data;
 
-  const scale = useTransform(
-    [distanceFromCenter, velocitySpring],
-    ([dist, vel]: number[]) => {
-      const absD = Math.min(1.6, Math.abs(dist));
-      const speedPinch = Math.min(0.03, Math.abs(vel) * 0.000018);
-      return 1 - absD * 0.075 - speedPinch;
-    }
-  );
+      for (let py = 0; py < gh; py++) {
+        const v = py / Math.max(1, gh - 1);
+        const wave =
+          Math.sin(v * Math.PI * 3.5 + (side === "left" ? 0.4 : 1.9)) * 0.035 +
+          Math.sin(v * Math.PI * 8.0 + 1.1) * 0.018;
 
-  const opacity = useTransform(distanceFromCenter, [-1.5, -0.85, 0, 0.85, 1.5], [
-    0.18,
-    0.62,
-    1,
-    0.62,
-    0.18,
-  ]);
+        for (let px = 0; px < gw; px++) {
+          const u = px / Math.max(1, gw - 1);
+          const distIn = side === "left" ? u : 1 - u;
+          // Smooth silky fade + delicate Hero 4px Bayer pixel shimmer dissolving to #ffffff
+          const norm = Math.min(1, Math.max(0, (distIn - 0.06 + wave) / 0.88));
+          const raw = 1 - norm;
 
-  const zOffset = useTransform(distanceFromCenter, [-1.4, 0, 1.4], [-42, 0, -42]);
+          let mixAmt = raw;
+          if (raw > 0.002 && raw < 0.998) {
+            const bayer = EDGE_BAYER[(py & 3) * 4 + (px & 3)];
+            const smoothT = raw * raw * (3 - 2 * raw);
+            const bayerBand = Math.max(0, Math.min(1, smoothT + (bayer - 0.5) * 0.28));
+            mixAmt = smoothT + (bayerBand - smoothT) * (0.34 * Math.sin(raw * Math.PI));
+          } else {
+            mixAmt = raw <= 0.002 ? 0 : 1;
+          }
+
+          const idx = (py * gw + px) * 4;
+          data[idx] = 255;
+          data[idx + 1] = 255;
+          data[idx + 2] = 255;
+          data[idx + 3] = Math.round(mixAmt * 255);
+        }
+      }
+
+      ctx.putImageData(img, 0, 0);
+    };
+
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  }, [side]);
 
   return (
-    <motion.div
-      style={{
-        height: CARD_HEIGHT_PX,
-        marginBottom: CARD_GAP_PX,
-        rotateX,
-        scale,
-        opacity,
-        z: zOffset,
-        transformPerspective: 1100,
-        transformStyle: "preserve-3d",
-      }}
-      className="relative w-full origin-center will-change-transform"
-    >
-      <SectionSkyGlow
-        variant={GLOW_VARIANTS[index % GLOW_VARIANTS.length]}
-        pad={52}
-      />
-      <div className="relative z-10 h-full w-full">
-        <ProjectCard project={project} />
-      </div>
-    </motion.div>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={`pointer-events-none absolute top-0 bottom-0 z-20 h-full ${
+        side === "left" ? "left-0 w-6 sm:w-9" : "right-0 w-16 sm:w-28"
+      }`}
+      style={{ imageRendering: "pixelated" }}
+    />
   );
 }
 
 export function WorkSection() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
 
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end end"],
-  });
+  const [cardWidth, setCardWidth] = useState(266);
+  const [gapPx, setGapPx] = useState(20);
+  const [carouselVisible, setCarouselVisible] = useState(true);
 
-  // Smooth scroll progress so fast wheel flicks glide smoothly through all projects
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 28,
-    mass: 0.35,
-  });
+  const autoXRef = useRef(0);
+  const nudgeTargetRef = useRef(0);
+  const nudgeCurrentRef = useRef(0);
+  const pausedRef = useRef(false);
+  const draggingRef = useRef(false);
+  const dragStartXRef = useRef(0);
+  const dragMovedRef = useRef(false);
+  const prevPointerXRef = useRef(0);
+  const stepPxRef = useRef(286);
+  const cycleWRef = useRef(projects.length * 286);
 
-  const { scrollY } = useScroll();
-  const rawVelocity = useVelocity(scrollY);
-  const velocitySpring = useSpring(rawVelocity, {
-    stiffness: 220,
-    damping: 32,
-    mass: 0.5,
-  });
+  // Two cycles seamlessly cover max-w-4xl with 33% fewer active DOM SVG nodes
+  const repeatedProjects = useMemo(
+    () => [...projects, ...projects],
+    []
+  );
 
-  useMotionValueEvent(smoothProgress, "change", (latest) => {
-    const idx = Math.min(
-      projects.length - 1,
-      Math.max(0, Math.round(latest * (projects.length - 1)))
+  useEffect(() => {
+    const syncLayout = () => {
+      const mobile = window.innerWidth < 640;
+      const nextCardW = mobile ? 252 : 266;
+      const nextGap = mobile ? 16 : 20;
+      setCardWidth(nextCardW);
+      setGapPx(nextGap);
+      const step = nextCardW + nextGap;
+      stepPxRef.current = step;
+      cycleWRef.current = projects.length * step;
+    };
+
+    syncLayout();
+    window.addEventListener("resize", syncLayout, { passive: true });
+    return () => window.removeEventListener("resize", syncLayout);
+  }, []);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const viewport = viewportRef.current;
+    if (!track || !viewport) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let visible = true;
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? true;
+        setCarouselVisible(visible);
+      },
+      { rootMargin: "150px" }
     );
-    setActiveIndex(idx);
-  });
+    io.observe(viewport);
 
-  // Translate stack so card 0 starts centered at progress 0 and last card ends centered at progress 1
-  const totalTravelPx = (projects.length - 1) * CARD_STEP_PX;
-  const trackY = useTransform(smoothProgress, [0, 1], [0, -totalTravelPx]);
+    let rafId = 0;
+    let prevNow = performance.now();
 
-  const scrollToProject = (idx: number) => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const docTop = window.scrollY + rect.top;
-    const scrollable = Math.max(1, el.offsetHeight - window.innerHeight);
-    const targetY =
-      docTop + (projects.length > 1 ? (idx / (projects.length - 1)) * scrollable : 0);
-    window.scrollTo({ top: targetY, behavior: "smooth" });
+    const tick = (now: number) => {
+      rafId = window.requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - prevNow) / 1000);
+      prevNow = now;
+
+      const cycle = cycleWRef.current;
+      const isStepping =
+        Math.abs(nudgeTargetRef.current - nudgeCurrentRef.current) > 0.75;
+
+      // Gentle slow horizontal drift when visible and idle
+      if (
+        visible &&
+        !prefersReducedMotion &&
+        !pausedRef.current &&
+        !draggingRef.current &&
+        !isStepping
+      ) {
+        autoXRef.current = wrapNeg(autoXRef.current - 24 * dt, cycle);
+      }
+
+      // Smooth ease toward button/drag target
+      if (isStepping) {
+        nudgeCurrentRef.current +=
+          (nudgeTargetRef.current - nudgeCurrentRef.current) *
+          Math.min(1, dt * 8.5);
+      } else {
+        nudgeCurrentRef.current = nudgeTargetRef.current;
+      }
+
+      const x = wrapNeg(autoXRef.current + nudgeCurrentRef.current, cycle);
+      track.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      io.disconnect();
+    };
+  }, []);
+
+  const stepCarousel = (dir: 1 | -1) => {
+    nudgeTargetRef.current += dir * stepPxRef.current;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    draggingRef.current = true;
+    dragMovedRef.current = false;
+    dragStartXRef.current = e.clientX;
+    prevPointerXRef.current = e.clientX;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    const dx = e.clientX - prevPointerXRef.current;
+    prevPointerXRef.current = e.clientX;
+    if (Math.abs(e.clientX - dragStartXRef.current) > 8) {
+      dragMovedRef.current = true;
+    }
+    nudgeTargetRef.current += dx;
+    nudgeCurrentRef.current += dx;
+  };
+
+  const handlePointerUp = () => {
+    draggingRef.current = false;
+  };
+
+  const handleCardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (dragMovedRef.current) {
+      e.preventDefault();
+      dragMovedRef.current = false;
+    }
   };
 
   return (
     <section
       id="work"
-      ref={sectionRef}
-      className="relative pt-10 sm:pt-16 scroll-mt-0"
-      style={{ height: `${Math.max(200, projects.length * 64)}vh` }}
+      className="pt-12 pb-12 sm:pt-16 sm:pb-16 scroll-mt-24"
     >
-      {/* Sticky sky-blended showcase driven smoothly by page scroll */}
-      <div className="sticky top-12 sm:top-14 flex flex-col justify-start min-h-[84vh] pt-4 pb-2 sm:pt-6">
-        <div className="w-full max-w-4xl mx-auto">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-7 sm:mb-8 flex items-end justify-between gap-4">
           <FadeContent
             blur
             duration={0.95}
@@ -160,73 +245,80 @@ export function WorkSection() {
             initialOpacity={0}
             threshold={0.18}
           >
-            <div
-              data-wildlife-obstacle
-              className="mb-6 md:mb-8 w-fit"
-            >
-              <h2 className="text-3xl md:text-[3rem] font-bold tracking-tight text-[var(--sky-fg)]">
+            <div data-wildlife-obstacle className="w-fit">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[var(--sky-fg)]">
                 Recent projects
               </h2>
             </div>
           </FadeContent>
 
-          {/* Scroll-Bend Showcase where each card blooms with its own sky-cloud shadow */}
-          <div className="relative mx-auto w-full max-w-[740px] flex items-center gap-3 sm:gap-5">
-            <div className="relative w-full">
-              <div
-                className="relative z-10 h-[min(82vh,700px)] min-h-[500px] w-full overflow-hidden"
-                style={{
-                  WebkitMaskImage:
-                    "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 86%, rgba(0,0,0,0.45) 94%, transparent 100%)",
-                  maskImage:
-                    "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 86%, rgba(0,0,0,0.45) 94%, transparent 100%)",
-                }}
-              >
-                {/* Center active card vertically inside the tall viewport window */}
-                <motion.div
-                  style={{
-                    y: trackY,
-                    paddingTop: "clamp(42px, calc(min(82vh, 700px) * 0.5 - 178px), 172px)",
-                  }}
-                  className="w-full px-7 sm:px-14"
-                >
-                  {projects.map((project, i) => (
-                    <ScrollBendCard
-                      key={project.id}
-                      project={project}
-                      index={i}
-                      total={projects.length}
-                      scrollYProgress={smoothProgress}
-                      velocitySpring={velocitySpring}
-                    />
-                  ))}
-                </motion.div>
-              </div>
-            </div>
-
-            {/* Minimal right progress indicator rail */}
-            <div
-              className="relative z-10 hidden sm:flex flex-col items-center gap-2.5 py-2"
-              aria-label="Project scroll navigation"
+          {/* Clean top-right prev/next carousel controls */}
+          <div
+            data-wildlife-obstacle
+            className="flex items-center gap-2 shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => stepCarousel(1)}
+              aria-label="Previous project"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-all duration-200 hover:bg-slate-900/[0.09] hover:text-slate-950 active:scale-95 cursor-pointer"
             >
-              {projects.map((p, idx) => {
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => scrollToProject(idx)}
-                    title={p.title}
-                    aria-label={`Jump to ${p.title}`}
-                    className={`w-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                      isActive
-                        ? "h-6 bg-[var(--sky-fg)] opacity-85"
-                        : "h-1.5 bg-[var(--sky-fg)] opacity-25 hover:opacity-55"
-                    }`}
-                  />
-                );
-              })}
-            </div>
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => stepCarousel(-1)}
+              aria-label="Next project"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-all duration-200 hover:bg-slate-900/[0.09] hover:text-slate-950 active:scale-95 cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Continuous horizontal slow-rotating carousel with Bayer pixel edge blend */}
+        <div
+          ref={viewportRef}
+          onMouseEnter={() => {
+            pausedRef.current = true;
+          }}
+          onMouseLeave={() => {
+            pausedRef.current = false;
+            draggingRef.current = false;
+          }}
+          onFocusCapture={() => {
+            pausedRef.current = true;
+          }}
+          onBlurCapture={() => {
+            pausedRef.current = false;
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onDragStart={(e) => e.preventDefault()}
+          className="relative overflow-hidden py-2 cursor-grab active:cursor-grabbing touch-pan-y"
+        >
+          <CarouselEdgeDither side="left" />
+          <CarouselEdgeDither side="right" />
+          <div
+            ref={trackRef}
+            className="flex items-stretch will-change-transform"
+            style={{ gap: `${gapPx}px` }}
+          >
+            {repeatedProjects.map((project, idx) => (
+              <div
+                key={`${project.id}-${idx}`}
+                className="shrink-0"
+                style={{ width: `${cardWidth}px` }}
+              >
+                <ProjectCard
+                  project={project}
+                  onCardClick={handleCardClick}
+                  play={carouselVisible}
+                />
+              </div>
+            ))}
           </div>
         </div>
       </div>

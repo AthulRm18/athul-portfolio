@@ -47,6 +47,7 @@ export function SurgeAnimation() {
       <svg
         viewBox={`0 0 ${VW} ${VH}`}
         preserveAspectRatio="xMidYMid slice"
+        shapeRendering="crispEdges"
         className="w-full h-full"
         aria-hidden
       >
@@ -58,61 +59,67 @@ export function SurgeAnimation() {
               key={cell.id}
               points={hexPoints(cell.cx, cell.cy, HEX_R - 1.5)}
               fill="currentColor"
-              fillOpacity="0.03"
+              fillOpacity="0.04"
               stroke="currentColor"
-              strokeOpacity="0.11"
-              strokeWidth="0.7"
+              strokeOpacity="0.16"
+              strokeWidth="1.2"
               style={{
-                animation: `sg-hex-${dist} 5s ease-in-out ${delay}s infinite`,
+                animation: `sg-hex-${dist} 4.5s steps(4) ${delay}s infinite`,
               }}
             />
           );
         })}
 
-        <circle
-          cx={ORIGIN.cx}
-          cy={ORIGIN.cy}
-          r="3.5"
+        <rect
+          x={Math.round(ORIGIN.cx - 4)}
+          y={Math.round(ORIGIN.cy - 4)}
+          width="8"
+          height="8"
           fill="currentColor"
-          style={{ animation: "sg-dot 2.8s ease-in-out infinite" }}
+          style={{ animation: "sg-dot-px 2.6s steps(4) infinite" }}
         />
-        <circle
-          cx={ORIGIN.cx}
-          cy={ORIGIN.cy}
-          r="10"
+        <rect
+          x={Math.round(ORIGIN.cx - 10)}
+          y={Math.round(ORIGIN.cy - 10)}
+          width="20"
+          height="20"
           fill="none"
           stroke="currentColor"
-          strokeWidth="0.8"
-          style={{ animation: "sg-ring 2.8s ease-in-out infinite" }}
+          strokeWidth="1.5"
+          strokeDasharray="4 4"
+          style={{
+            transformOrigin: `${ORIGIN.cx}px ${ORIGIN.cy}px`,
+            animation: "sg-ring-px 2.6s steps(6) infinite",
+          }}
         />
       </svg>
 
       <style>{`
         @keyframes sg-hex-0 {
-          0%,100% { fill-opacity:0.03; stroke-opacity:0.11; }
-          25%,60%  { fill-opacity:0.24; stroke-opacity:0.55; }
-          80%      { fill-opacity:0.08; stroke-opacity:0.22; }
+          0%,100% { fill-opacity:0.04; stroke-opacity:0.16; }
+          25%,60%  { fill-opacity:0.32; stroke-opacity:0.65; }
+          80%      { fill-opacity:0.10; stroke-opacity:0.28; }
         }
         @keyframes sg-hex-1 {
-          0%,100% { fill-opacity:0.03; stroke-opacity:0.11; }
-          30%,65%  { fill-opacity:0.14; stroke-opacity:0.35; }
-          85%      { fill-opacity:0.06; stroke-opacity:0.16; }
+          0%,100% { fill-opacity:0.04; stroke-opacity:0.16; }
+          30%,65%  { fill-opacity:0.18; stroke-opacity:0.42; }
+          85%      { fill-opacity:0.08; stroke-opacity:0.20; }
         }
         @keyframes sg-hex-2 {
-          0%,100% { fill-opacity:0.03; stroke-opacity:0.11; }
-          38%,70%  { fill-opacity:0.09; stroke-opacity:0.22; }
+          0%,100% { fill-opacity:0.04; stroke-opacity:0.16; }
+          38%,70%  { fill-opacity:0.11; stroke-opacity:0.26; }
         }
         @keyframes sg-hex-3 {
-          0%,100% { fill-opacity:0.03; stroke-opacity:0.11; }
-          46%,75%  { fill-opacity:0.05; stroke-opacity:0.15; }
+          0%,100% { fill-opacity:0.04; stroke-opacity:0.16; }
+          46%,75%  { fill-opacity:0.06; stroke-opacity:0.18; }
         }
-        @keyframes sg-dot {
-          0%,100% { r:3.5; fill-opacity:0.85; }
-          50%      { r:5;   fill-opacity:0.4; }
+        @keyframes sg-dot-px {
+          0%,100% { fill-opacity:0.9; }
+          50%      { fill-opacity:0.4; }
         }
-        @keyframes sg-ring {
-          0%      { r:10;  stroke-opacity:0.3; }
-          100%    { r:26;  stroke-opacity:0;   }
+        @keyframes sg-ring-px {
+          0%      { transform: scale(1); stroke-opacity:0.45; }
+          100%    { transform: scale(2.6); stroke-opacity:0; }
         }
       `}</style>
     </div>

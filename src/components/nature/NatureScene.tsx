@@ -364,6 +364,7 @@ export function NatureScene() {
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = initDpr;
+    let middleWhiteLocked = false;
 
     function resize() {
       width = window.innerWidth;
@@ -381,6 +382,7 @@ export function NatureScene() {
         overlayCanvas.style.width = `${width}px`;
         overlayCanvas.style.height = `${height}px`;
       }
+      middleWhiteLocked = false;
     }
     resize();
 
@@ -540,6 +542,7 @@ export function NatureScene() {
 
     function animate() {
       rafId = window.requestAnimationFrame(animate);
+      if (document.hidden) return;
       const dt = Math.min(clock.getDelta(), 0.05);
       const motionScale = prefersReducedMotion ? 0.18 : 1.0;
       simTime += dt * motionScale;
@@ -553,6 +556,12 @@ export function NatureScene() {
       const footerEl = document.querySelector("[data-footer-sky]") as HTMLElement | null;
       if (footerEl) {
         footerEl.style.setProperty("--footer-contact-reveal", contactReveal.toFixed(3));
+      }
+
+      // When scrolled cleanly into the white middle paper section, skip redundant 60fps shader renders
+      const inPureMiddleWhite = scrollCurrent > 0.21 && footerProgressCurrent <= 0.002;
+      if (inPureMiddleWhite && middleWhiteLocked) {
+        return;
       }
 
       renderer.getDrawingBufferSize(uniforms.uResolution.value);
@@ -629,6 +638,7 @@ export function NatureScene() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, width, height);
+      middleWhiteLocked = inPureMiddleWhite;
 
       const horizonScreenY = (1 - horizonNormY) * height;
 

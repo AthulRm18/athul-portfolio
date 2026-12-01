@@ -62,6 +62,7 @@ export function CortexAnimation() {
       <svg
         ref={svgRef}
         viewBox="0 0 320 256"
+        shapeRendering="crispEdges"
         className="w-full h-full"
         style={{ maxWidth: "100%", maxHeight: "100%" }}
         aria-hidden
@@ -74,47 +75,66 @@ export function CortexAnimation() {
               data-edge={`${a}-${b}`}
               x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y}
               stroke="currentColor"
-              strokeOpacity="0.16"
-              strokeWidth="0.9"
-              style={{ transition: "stroke-opacity 0.55s ease, stroke-width 0.55s ease" }}
+              strokeOpacity="0.22"
+              strokeWidth="1.5"
+              strokeDasharray="4 4"
+              style={{ transition: "stroke-opacity 0.45s steps(4), stroke-width 0.45s steps(3)" }}
             />
           );
         })}
 
-        {NODES.map((n) => (
-          <g key={n.id} data-node={n.id}>
-            <circle
-              data-role="ring"
-              cx={n.x} cy={n.y} r={n.ring}
-              fill="none"
-              stroke="currentColor"
-              strokeOpacity="0.14"
-              strokeWidth="0.9"
-              style={{ transition: "stroke-opacity 0.5s ease" }}
-            />
-            <circle
-              data-role="fill"
-              cx={n.x} cy={n.y} r={n.r}
-              fill="currentColor"
-              fillOpacity={n.center ? "0.35" : "0.14"}
-              style={{ transition: "fill-opacity 0.5s ease" }}
-            />
-          </g>
-        ))}
+        {NODES.map((n) => {
+          const ringSize = Math.round(n.ring * 1.8);
+          const fillSize = Math.round(n.r * 2);
+          return (
+            <g key={n.id} data-node={n.id}>
+              <rect
+                data-role="ring"
+                x={Math.round(n.x - ringSize / 2)}
+                y={Math.round(n.y - ringSize / 2)}
+                width={ringSize}
+                height={ringSize}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.18"
+                strokeWidth="1.5"
+                strokeDasharray="3 3"
+                style={{ transition: "stroke-opacity 0.45s steps(4)" }}
+              />
+              <rect
+                data-role="fill"
+                x={Math.round(n.x - fillSize / 2)}
+                y={Math.round(n.y - fillSize / 2)}
+                width={fillSize}
+                height={fillSize}
+                fill="currentColor"
+                fillOpacity={n.center ? "0.48" : "0.22"}
+                style={{ transition: "fill-opacity 0.45s steps(4)" }}
+              />
+            </g>
+          );
+        })}
 
-        <circle
-          cx={np("c").x} cy={np("c").y} r="28"
+        <rect
+          x={np("c").x - 24}
+          y={np("c").y - 24}
+          width="48"
+          height="48"
           fill="none"
           stroke="currentColor"
-          strokeWidth="0.9"
-          style={{ animation: "cx-outer 3.5s ease-in-out infinite" }}
+          strokeWidth="1.5"
+          strokeDasharray="4 4"
+          style={{
+            transformOrigin: `${np("c").x}px ${np("c").y}px`,
+            animation: "cx-outer-px 3.2s steps(6) infinite",
+          }}
         />
       </svg>
 
       <style>{`
-        @keyframes cx-outer {
-          0%,100% { r:28; stroke-opacity:0.16; }
-          50%      { r:40; stroke-opacity:0;   }
+        @keyframes cx-outer-px {
+          0%, 100% { transform: scale(0.95); stroke-opacity: 0.28; }
+          50%      { transform: scale(1.45); stroke-opacity: 0; }
         }
       `}</style>
     </div>

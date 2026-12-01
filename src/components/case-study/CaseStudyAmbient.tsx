@@ -339,37 +339,36 @@ function HexBg() {
   );
 }
 
-/* ── Hotel Booking Prediction: Mock Booking Card + ML Stamp ─────────────── */
+/* ── Harmonix: Engine Diagnostics Telemetry Card & Anomaly Alert ─────────── */
 function MlBg() {
   return (
     <div className="relative w-[260px] h-[170px] rounded-xl border border-white/10 bg-[#0a0a0a]/40 overflow-hidden shadow-2xl p-5 flex flex-col justify-center items-center">
       
-      {/* Booking Card */}
+      {/* Telemetry Spectrum Card */}
       <div className="w-full h-[70px] rounded-lg bg-white/5 border border-white/10 relative overflow-hidden flex items-center px-4 mb-4 card-anim">
-        {/* Placeholder Avatar */}
-        <div className="w-10 h-10 rounded-full bg-white/10 mr-4 shrink-0" />
-        {/* Placeholder Text Lines */}
+        <div className="w-10 h-10 rounded-lg bg-white/10 mr-4 shrink-0 flex items-center justify-center font-mono text-[10px] text-white/60">
+          FFT
+        </div>
         <div className="flex flex-col gap-2 flex-1">
           <div className="h-2 w-full bg-white/20 rounded-full" />
           <div className="h-2 w-3/4 bg-white/10 rounded-full" />
         </div>
         
-        {/* Cancelled Stamp */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none stamp-anim z-20">
-          <div className="border-[3px] border-red-500 text-red-500 font-mono text-[11px] font-bold px-2 py-0.5 rounded rotate-12 backdrop-blur-sm bg-red-500/10 shadow-[0_0_15px_rgba(239,68,68,0.4)]">
-            HIGH RISK
+          <div className="border-[3px] border-amber-400 text-amber-300 font-mono text-[11px] font-bold px-2 py-0.5 rounded rotate-6 backdrop-blur-sm bg-amber-500/10 shadow-[0_0_15px_rgba(251,191,36,0.35)]">
+            KNOCK · CYL 3
           </div>
         </div>
       </div>
 
-      {/* ML Prediction Meter */}
+      {/* Fault Confidence Meter */}
       <div className="w-full flex flex-col gap-2">
         <div className="flex items-center justify-between font-mono text-[10px] tracking-wide">
-          <span className="text-white/50">Cancel Probability</span>
-          <span className="text-red-400 font-bold prob-text">98%</span>
+          <span className="text-white/50">SVM Fault Confidence</span>
+          <span className="text-amber-300 font-bold prob-text">99%</span>
         </div>
         <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden relative">
-           <div className="absolute top-0 left-0 h-full bg-red-500/90 meter-anim shadow-[0_0_12px_rgba(239,68,68,0.8)]" />
+           <div className="absolute top-0 left-0 h-full bg-amber-400/90 meter-anim shadow-[0_0_12px_rgba(251,191,36,0.7)]" />
         </div>
       </div>
 

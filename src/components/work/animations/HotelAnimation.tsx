@@ -22,12 +22,13 @@ export function HotelAnimation() {
           {BARS.map((bar, i) => (
             <div key={bar.label} className="flex-1 flex flex-col items-center">
               <div
-                className="w-full rounded-sm relative overflow-hidden"
+                className="w-full relative overflow-hidden"
                 style={{
                   height: `${(bar.value / 100) * H}px`,
-                  background: bar.risk ? "currentColor" : "currentColor",
-                  opacity: bar.risk ? 0.35 : 0.14,
-                  animation: `hb-grow 0.7s cubic-bezier(0.16,1,0.3,1) ${i * 0.07}s both`,
+                  background:
+                    "repeating-linear-gradient(to top, currentColor 0 4px, transparent 4px 6px)",
+                  opacity: bar.risk ? 0.58 : 0.24,
+                  animation: `hb-grow 0.7s steps(5) ${i * 0.08}s both`,
                   transformOrigin: "bottom",
                 }}
               />
@@ -40,7 +41,7 @@ export function HotelAnimation() {
             <div key={bar.label} className="flex-1 text-center">
               <span
                 className="text-[8px] font-mono"
-                style={{ opacity: bar.risk ? 0.65 : 0.3 }}
+                style={{ opacity: bar.risk ? 0.78 : 0.36 }}
               >
                 {bar.label}
               </span>
@@ -49,18 +50,18 @@ export function HotelAnimation() {
         </div>
 
         <div
-          className="mt-3 rounded border px-2.5 py-2 flex items-center gap-2"
+          className="mt-3 border px-2.5 py-2 flex items-center gap-2"
           style={{
-            borderColor: "var(--sky-border, rgba(255,255,255,0.14))",
-            background: "var(--sky-chip, rgba(255,255,255,0.04))",
-            animation: "hb-in 0.6s ease 0.7s both",
+            borderColor: "var(--sky-border, rgba(255,255,255,0.16))",
+            background: "var(--sky-chip, rgba(255,255,255,0.05))",
+            animation: "hb-in 0.6s steps(4) 0.7s both",
           }}
         >
           <div
-            className="w-1.5 h-1.5 rounded-full shrink-0 bg-current"
-            style={{ animation: "hb-blink 1.8s ease-in-out infinite" }}
+            className="w-2 h-2 shrink-0 bg-current"
+            style={{ animation: "hb-blink 1.6s steps(2) infinite" }}
           />
-          <span className="text-[9px] font-mono opacity-55">
+          <span className="text-[9px] font-mono opacity-65">
             April — elevated cancellation risk
           </span>
         </div>

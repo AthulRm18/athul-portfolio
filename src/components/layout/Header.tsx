@@ -1,15 +1,116 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Link from "next/link";
 import { NatureControls } from "@/components/nature/NatureControls";
-import MetallicPaint from "@/components/ui/MetallicPaint";
 
 const navItems = [
   { href: "/#about", label: "About" },
   { href: "/#work", label: "Projects" },
   { href: "/#contact", label: "Contact" },
 ];
+
+const AM_BAYER = [
+  0 / 16, 8 / 16, 2 / 16, 10 / 16,
+  12 / 16, 4 / 16, 14 / 16, 6 / 16,
+  3 / 16, 11 / 16, 1 / 16, 9 / 16,
+  15 / 16, 7 / 16, 13 / 16, 5 / 16,
+];
+
+const AM_SEGMENTS: { ax: number; ay: number; bx: number; by: number; start: number; span: number }[] = [
+  { ax: 12, ay: 82, bx: 28, by: 22, start: 0.0, span: 0.28 },
+  { ax: 28, ay: 22, bx: 60, by: 82, start: 0.28, span: 0.28 },
+  { ax: 19, ay: 56, bx: 70, by: 14, start: 0.56, span: 0.22 },
+  { ax: 70, ay: 14, bx: 94, by: 82, start: 0.78, span: 0.22 },
+];
+
+const AM_GRID_W = 44;
+const AM_GRID_H = 38;
+
+interface LogoPixel {
+  x: number;
+  y: number;
+  opacity: number;
+  delay: number;
+}
+
+const PIXEL_LOGO_CELLS: LogoPixel[] = (() => {
+  const cells: LogoPixel[] = [];
+  for (let row = 0; row < AM_GRID_H; row++) {
+    const sy = ((row + 0.5) / AM_GRID_H) * 94;
+    for (let col = 0; col < AM_GRID_W; col++) {
+      const sx = ((col + 0.5) / AM_GRID_W) * 106;
+      let bestDist = Infinity;
+      let bestOrder = 0;
+
+      for (const seg of AM_SEGMENTS) {
+        const vx = seg.bx - seg.ax;
+        const vy = seg.by - seg.ay;
+        const lenSq = vx * vx + vy * vy;
+        const t = Math.max(0, Math.min(1, ((sx - seg.ax) * vx + (sy - seg.ay) * vy) / lenSq));
+        const dist = Math.hypot(sx - (seg.ax + t * vx), sy - (seg.ay + t * vy));
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestOrder = seg.start + t * seg.span;
+        }
+      }
+
+      if (bestDist <= 2.35) {
+        cells.push({
+          x: col,
+          y: row,
+          opacity: 0.98,
+          delay: 0.05 + bestOrder * 0.65,
+        });
+      } else if (bestDist <= 3.45) {
+        const bayer = AM_BAYER[(row & 3) * 4 + (col & 3)];
+        const falloff = 1 - (bestDist - 2.35) / 1.1;
+        if (falloff > bayer) {
+          cells.push({
+            x: col,
+            y: row,
+            opacity: 0.36,
+            delay: 0.05 + bestOrder * 0.65 + 0.03,
+          });
+        }
+      }
+    }
+  }
+  return cells;
+})();
+
+function BrandSignatureLogo() {
+  const prefersReduced = useReducedMotion();
+
+  return (
+    <svg
+      viewBox={`0 0 ${AM_GRID_W} ${AM_GRID_H}`}
+      fill="none"
+      shapeRendering="crispEdges"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="h-7 w-auto sm:h-8 text-[var(--sky-fg)] transition-colors duration-300"
+    >
+      {PIXEL_LOGO_CELLS.map((cell) => (
+        <motion.rect
+          key={`${cell.x}-${cell.y}`}
+          x={cell.x}
+          y={cell.y}
+          width={1}
+          height={1}
+          fill="currentColor"
+          initial={prefersReduced ? { opacity: cell.opacity } : { opacity: 0 }}
+          animate={{ opacity: cell.opacity }}
+          transition={
+            prefersReduced
+              ? { duration: 0 }
+              : { duration: 0.05, delay: cell.delay, ease: "linear" }
+          }
+        />
+      ))}
+    </svg>
+  );
+}
 
 export function Header({ nature = false }: { nature?: boolean }) {
   const { scrollY } = useScroll();
@@ -40,26 +141,10 @@ export function Header({ nature = false }: { nature?: boolean }) {
           <Link
             href="/"
             aria-label="Athul R Mohan — Home"
-            className="flex items-center shrink-0 hover:opacity-85 transition-opacity"
+            className="flex items-center shrink-0 hover:opacity-80 transition-opacity"
           >
             {nature ? (
-              <div className="w-[62px] h-[52px] sm:w-[76px] sm:h-[62px] -ml-1.5 sm:-ml-2 -my-3 drop-shadow-[0_8px_16px_rgba(15,23,42,0.22)]">
-                <MetallicPaint
-                  imageSrc="/brand-am.svg"
-                  backgroundColor="transparent"
-                  color="#f8fafc"
-                  density={2.8}
-                  edgeBend={0.88}
-                  dispersion={0.38}
-                  speed={0.55}
-                  scale={0.9}
-                  softness={0.05}
-                  distortion={0.06}
-                  mouseTilt={0.6}
-                  intro
-                  lightMode={false}
-                />
-              </div>
+              <BrandSignatureLogo />
             ) : (
               <span className="text-sm font-medium tracking-tight text-fg hover:text-accent transition-colors shrink-0">
                 Athul R Mohan

@@ -71,10 +71,6 @@ export const projects: Project[] = [
     readTime: "7 min",
     github: "https://github.com/AthulRm18/search-reranker",
     terminalCommand: "uvicorn api.main:app --reload",
-    media: {
-      type: "gif",
-      src: "/projects/search-reranker.gif",
-    },
     sections: {
       overview:
         "Search Re-Ranker explores a question I find very interesting: what would ecommerce search look like if it optimized more for user trust instead of just clicks, ads, and platform priorities? I built an end-to-end pipeline that combines a learning-to-rank model, trust scoring from live review signals, and a re-ranking layer that balances relevance, trust, and sponsored-result penalties.",
@@ -132,11 +128,6 @@ export const projects: Project[] = [
       "https://github.com/Floccinauci-nihilipilification/Self_healing_optimizer",
     event: "Tech Solstice \u00b7 36-hour hackathon",
     terminalCommand: "kubectl apply -f chaos/inject-fault.yaml",
-    media: {
-      type: "video",
-      src: "/projects/cortex.mp4",
-      poster: "/projects/cortex-poster.jpg",
-    },
     sections: {
       overview:
         "CorteX was our attempt to make distributed systems more resilient under failure. We designed an end-to-end platform that injects real faults into a Kubernetes-based microservice application, monitors live telemetry with Prometheus, uses an Isolation Forest model to detect anomalies, and triggers self-healing actions through a custom Kubernetes operator. The entire loop is visualized through a live SRE dashboard.",
@@ -187,10 +178,6 @@ export const projects: Project[] = [
     readTime: "6 min",
     github: "https://github.com/AthulRm18/surge-engine",
     terminalCommand: "python forecast.py --city grid --horizon 15m",
-    media: {
-      type: "video",
-      src: "/projects/surge-engine.mp4",
-    },
     sections: {
       overview:
         "The Surge Demand Intelligence Engine models city demand spatially and temporally using H3 hexagonal indexing, time-series forecasting logic, and geospatial visualization. Instead of treating the city as a flat map, I structured it as a dynamic grid to predict where demand is likely to surge \u2014 and translate that into location-based movement guidance for drivers.",
@@ -222,51 +209,53 @@ export const projects: Project[] = [
   },
   {
     id: "4",
-    slug: "hotel-booking-prediction",
+    slug: "harmonix",
     index: "04",
-    title: "Hotel Cancellations",
-    tagline: "Predict hotel cancellations before they hit revenue.",
-    hook: "Cancellation risk on holdout data \u2014 pipeline built to rerun cleanly.",
-    cardLabel: "ML · TABULAR",
+    title: "Harmonix",
+    tagline: "Predictive engine diagnostics and powertrain fault optimization.",
+    hook: "Multivariable DSP & AI ensemble catching engine faults before failure.",
+    cardLabel: "AI · SIGNAL PROCESSING",
     description:
-      "A business-focused prediction pipeline \u2014 clean preprocessing, mutual information feature selection, and reproducible sklearn workflows to identify bookings at higher cancellation risk. ~83% accuracy on unseen data.",
-    categories: ["Scikit-learn", "Feature Selection", "Pipelines", "Jupyter"],
+      "Built for the Honeywell Technologies industrial assessment — an end-to-end predictive engine diagnostics platform capturing high-frequency vibration, acoustic, and ignition coil telemetry, extracting FFT/STFT/Hilbert DSP signatures, diagnosing faults via SVM, CNN, ANN & Isolation Forest, forecasting Remaining Useful Life, and optimizing calibration with NSGA-II.",
+    categories: ["FastAPI", "PyTorch", "Signal Processing", "NSGA-II"],
     categoryType: "machine-learning",
     metrics: [
-      { value: "~83%", label: "Accuracy on unseen data" },
-      { value: "MI", label: "Mutual information feature selection" },
+      { value: "99.2%", label: "Fault diagnosis accuracy (SVM)" },
+      { value: "<50ms", label: "Edge ECU inference latency" },
     ],
     status: "published",
-    readTime: "5 min",
-    github: "https://github.com/AthulRm18/Hotel-Booking-Prediction",
-    terminalCommand: "jupyter notebook hotel_cancellation.ipynb",
+    readTime: "7 min",
+    github: "https://github.com/AthulRm18/Harmonix",
+    event: "Honeywell Technologies · Industrial Assessment",
+    terminalCommand: "uvicorn app.main:app --host 0.0.0.0 --port 8000",
     sections: {
       overview:
-        "Hotel booking cancellations create uncertainty in revenue planning, room allocation, staffing, and pricing. This project uses historical booking data to identify reservations more likely to be canceled \u2014 with a strong focus on clean preprocessing, feature selection, and leakage-safe model training.",
+        "Modern automotive diagnostics react too late: a vague OBD-II code like P0300 only surfaces after component wear has started. Harmonix senses micro-vibrations (up to 25.6 kHz), ignition coil pulses, and CAN-bus telemetry, transforming noisy sensor streams into FFT/STFT/Hilbert frequency fingerprints, multi-model AI fault diagnoses, Remaining Useful Life (RUL) forecasts, and NSGA-II calibration tuning.",
       highlights: [
-        "Structured preprocessing with reproducible sklearn pipelines",
-        "Mutual information for principled feature selection",
-        "Leakage-safe training \u2014 methodology you can defend",
-        "Business-oriented problem: cancellations affect real operations",
-        "~83% accuracy on held-out data",
+        "High-frequency DSP pipeline: FFT, STFT spectrograms, Hilbert envelope & order tracking",
+        "Ensemble classifiers achieving 99.2% (SVM), 96.3% (CNN), and 94.4% (ANN) accuracy + Isolation Forest anomaly detection",
+        "7-screen diagnostic suite covering Replay Lab, Sensor Correlation Heatmap, RUL Prognosis & Sweet Spot Optimizer",
+        "NSGA-II multi-objective genetic optimizer balancing RPM, load, ignition advance, and air-fuel lambda",
+        "Backed by 38 pytest tests across simulator physics, DSP math, API endpoints & optimizer correctness",
       ],
       idea:
-        "I wanted a prediction task with clear economic consequences. Hotel cancellations directly affect occupancy, revenue forecasting, and operational efficiency \u2014 even moderate predictive power can be useful.",
+        "Standard diagnostics tell a mechanic something failed after the check-engine light turns on, with zero clue how many miles remain or which root cause triggered it. Harmonix turns raw powertrain telemetry into early warning signatures, cylinder-level attribution, and actionable tuning recommendations.",
       problem:
-        "Hotels need to identify which bookings are at higher risk of cancellation so they can respond through overbooking strategy, pricing adjustments, staffing preparation, or targeted interventions.",
+        "A single generic OBD-II trouble code maps to 10+ possible causes, costing workshops hours of blind part swaps and exposing fleets to unplanned breakdowns. Physics-grounded feature extraction plus ensemble classifiers pinpoint fault type and severity weeks ahead.",
       thoughtProcess:
-        "I focused on reliability over complexity. Instead of chasing the most advanced model immediately, I spent more time on preprocessing quality, feature relevance, and leakage prevention. A trustworthy baseline is often more valuable than a flashy but fragile result.",
+        "Instead of feeding raw sensor waveforms straight into an opaque black-box model, we engineered domain DSP transforms (FFT, STFT, Hilbert envelope, crankshaft order tracking) paired with SHAP & GradCAM explainability and a sensor-fault arbiter that distinguishes broken sensors from mechanical wear.",
       architecture: [
-        "Historical booking dataset with structured cleaning",
-        "Preprocessing pipeline (encoding, scaling, imputation)",
-        "Mutual information-based feature selection",
-        "Sklearn Pipeline for end-to-end reproducibility",
-        "Hold-out evaluation on unseen data",
+        "4-cylinder Wiebe combustion simulator & CAN-bus / OBD-II ingestion (13 scenarios, 1,434 windows)",
+        "SciPy & NumPy DSP pipeline extracting spectral & envelope signatures",
+        "Scikit-learn (SVM, Isolation Forest) + PyTorch (CNN, ANN) ensemble with Softmax probabilities & SHAP explainability",
+        "Health Index (1.0 → 0.0) & RUL countdown with 95% confidence bounds",
+        "NSGA-II Pareto optimizer computing optimal calibration curves",
+        "FastAPI + SQLAlchemy/TimescaleDB backend with React 18, Zustand, TanStack Query & ECharts frontend",
       ],
       results:
-        "A model that performs well on unseen data and provides a practical foundation for demand and capacity planning \u2014 reflecting a mindset where ML helps organizations make better decisions under uncertainty.",
+        "Delivered a complete 4-service Dockerized diagnostics platform reaching 99.2% SVM / 96.3% CNN / 94.4% ANN validation accuracy with <50ms edge inference budgets (~100-byte diagnostic telemetry payloads) and 38 passing automated tests.",
       limitations:
-        "83% accuracy is useful but not the whole story. Cancellation behavior shifts with seasonality, market conditions, and policy changes. In production I would add monitoring, periodic retraining, and business-oriented metrics beyond overall accuracy.",
+        "Core multi-fault training relies on our physics-informed engine simulator calibrated against OBD-II, EPA WLTP, NASA C-MAPSS, and CWRU Bearing benchmarks; production vehicle deployment requires hardware-in-the-loop calibration against specific OEM ECUs.",
     },
   },
 ];

@@ -8,12 +8,14 @@ interface ProjectMediaProps {
   project: Project;
   className?: string;
   pauseUntilHover?: boolean;
+  play?: boolean;
 }
 
 export function ProjectMedia({
   project,
   className = "",
   pauseUntilHover = false,
+  play = true,
 }: ProjectMediaProps) {
   const [hovered, setHovered] = useState(false);
   const [mediaLoaded, setMediaLoaded] = useState(false);
@@ -24,12 +26,12 @@ export function ProjectMedia({
 
   return (
     <div
-      className={`relative min-h-[240px] md:min-h-full overflow-hidden ${className}`}
+      className={`relative min-h-[200px] md:min-h-full overflow-hidden ${className}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {/* Animation is always the base layer */}
-      <AnimatedProjectVisual category={project.categoryType} />
+      {/* Interactive SaaS isometric Hairline figure */}
+      <AnimatedProjectVisual category={project.categoryType} play={play} />
 
       {/* Media overlays on top once loaded */}
       {media && media.type === "video" && (

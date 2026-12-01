@@ -9,27 +9,28 @@ const ITEMS: { id: string; label: string; score: number; rank: number; demote?: 
 export function SearchRankerAnimation() {
   return (
     <div
-      className="absolute inset-0 flex flex-col justify-center px-7 py-6 gap-2.5"
+      className="absolute inset-0 flex flex-col justify-center px-5 py-6 gap-2.5"
       style={{ color: "var(--sky-fg, #fafafa)" }}
     >
       {/* Search bar */}
       <div
-        className="flex items-center gap-2 rounded-md border px-3 py-2 mb-1"
+        className="flex items-center gap-2 border px-2.5 py-2 mb-1"
         style={{
-          borderColor: "var(--sky-border, rgba(255,255,255,0.1))",
-          background: "var(--sky-chip, rgba(255,255,255,0.03))",
+          borderColor: "var(--sky-border, rgba(255,255,255,0.16))",
+          background: "var(--sky-chip, rgba(255,255,255,0.05))",
         }}
       >
-        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden className="opacity-45">
-          <circle cx="5" cy="5" r="3.5" stroke="currentColor" strokeWidth="1.2" />
-          <line x1="7.9" y1="7.9" x2="10.5" y2="10.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" shapeRendering="crispEdges" aria-hidden className="opacity-55 shrink-0">
+          <rect x="2" y="2" width="6" height="6" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="8" y="8" width="2" height="2" fill="currentColor" />
+          <rect x="9" y="9" width="2" height="2" fill="currentColor" />
         </svg>
-        <span className="text-[10px] font-mono opacity-45">wireless headphones</span>
+        <span className="text-[10px] font-mono opacity-55 truncate">wireless headphones</span>
         <span
-          className="ml-auto text-[9px] font-mono opacity-35"
-          style={{ animation: "sr-blink 4s ease-in-out infinite" }}
+          className="ml-auto text-[9px] font-mono opacity-45 shrink-0"
+          style={{ animation: "sr-blink 4s steps(4) infinite" }}
         >
-          re-ranking…
+          re-rank
         </span>
       </div>
 
@@ -38,37 +39,39 @@ export function SearchRankerAnimation() {
         {ITEMS.map((item) => (
           <div
             key={item.id}
-            className="flex items-center gap-3 rounded-md px-3 py-2.5"
+            className="flex items-center gap-2.5 px-2.5 py-2"
             style={{
-              border: "1px solid var(--sky-border, rgba(255,255,255,0.08))",
-              background: "var(--sky-chip, rgba(255,255,255,0.03))",
+              border: "1px solid var(--sky-border, rgba(255,255,255,0.12))",
+              background: "var(--sky-chip, rgba(255,255,255,0.04))",
               animation: item.promote
-                ? "sr-up 4s ease-in-out infinite"
+                ? "sr-up 4s steps(6) infinite"
                 : item.demote
-                ? "sr-down 4s ease-in-out infinite"
+                ? "sr-down 4s steps(6) infinite"
                 : undefined,
             }}
           >
             <div className="flex-1 min-w-0 flex items-center gap-1.5">
-              <span className="text-[11px] font-mono truncate opacity-75">{item.label}</span>
+              <span className="text-[10.5px] font-mono truncate opacity-85">{item.label}</span>
               {item.demote && (
                 <span
-                  className="text-[8px] font-mono border rounded px-1 shrink-0 opacity-35"
+                  className="text-[8px] font-mono border px-1 shrink-0 opacity-45"
                   style={{
                     borderColor: "currentColor",
-                    animation: "sr-ad 4s ease-in-out infinite",
+                    animation: "sr-ad 4s steps(4) infinite",
                   }}
                 >
                   AD
                 </span>
               )}
             </div>
-            <div className="shrink-0 w-10 h-[3px] rounded-full overflow-hidden bg-current/10">
+            <div className="shrink-0 w-10 h-1.5 overflow-hidden bg-current/10">
               <div
-                className="h-full rounded-full bg-current"
+                className="h-full"
                 style={{
                   width: `${item.score}%`,
-                  opacity: item.demote ? 0.25 : 0.65,
+                  opacity: item.demote ? 0.35 : 0.8,
+                  background:
+                    "repeating-linear-gradient(to right, currentColor 0 3px, transparent 3px 5px)",
                 }}
               />
             </div>
