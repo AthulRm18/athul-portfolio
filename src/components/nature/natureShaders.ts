@@ -541,22 +541,11 @@ export const skyFragmentShader = /* glsl */ `
         vec3 horizonWaterMix = mix(uSkyHorizon, mix(uSeaShallow, activeBodyCol, 0.14 * max(uSunAlpha, uMoonAlpha)), 0.35);
         seaCol = mix(seaCol, horizonWaterMix, shoreMist * 0.78);
 
-        // Soft foreground depth without heavy darkening before bottom Bayer dissolve
-        seaCol = mix(seaCol, uSeaDeep * 0.82, smoothstep(0.76, 1.0, seaDepth) * 0.28);
+        // Subtle foreground depth darkening along bottom edge for footer text legibility
+        seaCol = mix(seaCol, uSeaDeep * 0.60, smoothstep(0.76, 1.0, seaDepth) * 0.58);
 
         finalCol = mix(finalCol, seaCol, footerOpacity);
       }
-
-      // Symmetrical wavy Bayer-pixel dissolve along bottom ocean edge into crisp white (#ffffff)
-      float seaBottomLum = dot(uSeaDeep, vec3(0.2126, 0.7152, 0.0722));
-      float bottomWave =
-          0.092
-        + (noise(vec2(pxUv.x * 5.0 - uTime * 0.016, 6.1)) - 0.5) * 0.038
-        + (noise(vec2(pxUv.x * 13.0 + uTime * 0.011, 2.9)) - 0.5) * 0.020
-        + (noise(vec2(pxUv.x * 26.0, 8.4)) - 0.5) * 0.009;
-      float bottomEdge = mix(-0.12, bottomWave, smoothstep(0.32, 0.90, footerReveal));
-      float bottomContour = bayerBlend(pxUv.y, bottomEdge - 0.055, bottomEdge + 0.055, bayerVal, seaBottomLum);
-      finalCol = mix(vec3(1.0), finalCol, bottomContour);
     }
 
     gl_FragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
