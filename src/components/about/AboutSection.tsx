@@ -42,7 +42,10 @@ export function AboutSection() {
         >
           <span>
             Hi, I&apos;m{" "}
-            <span className="font-serif italic font-normal tracking-[-0.02em] text-[1.12em]">
+            <span
+              className="italic font-medium tracking-[-0.02em] text-[1.05em] leading-[inherit] align-baseline"
+              style={{ fontFamily: "var(--font-name), Georgia, serif" }}
+            >
               Athul.
             </span>
           </span>

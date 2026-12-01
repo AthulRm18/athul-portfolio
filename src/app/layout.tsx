@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Instrument_Serif, JetBrains_Mono, Geist, Caveat } from "next/font/google";
+import { Inter, Instrument_Serif, Newsreader, JetBrains_Mono, Geist, Caveat } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +16,14 @@ const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   style: ["italic"],
   variable: "--font-instrument",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  weight: ["400", "500"],
+  subsets: ["latin"],
+  style: ["italic"],
+  variable: "--font-name",
   display: "swap",
 });
 
@@ -57,7 +65,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn(inter.variable, instrumentSerif.variable, jetbrainsMono.variable, caveat.variable, "font-sans", geist.variable)}
+      className={cn(inter.variable, instrumentSerif.variable, newsreader.variable, jetbrainsMono.variable, caveat.variable, "font-sans", geist.variable)}
     >
       <body className="min-h-screen">
         <div className="fixed inset-0 pointer-events-none z-0">
