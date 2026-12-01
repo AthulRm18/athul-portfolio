@@ -474,12 +474,12 @@ export function NatureScene() {
       const horizonScreenY = (1 - horizonNormY) * height;
       const waterHeight = Math.max(28, height - horizonScreenY);
 
-      if (e.clientY < horizonScreenY + 4 || e.clientY > height - 6) return;
+      if (e.clientY < horizonScreenY + 4 || e.clientY > height * 0.87) return;
 
       const clickDepth = THREE.MathUtils.clamp(
         (e.clientY - horizonScreenY) / waterHeight,
         0.05,
-        0.90
+        0.68
       );
       const clickP =
         width < 640

@@ -91,7 +91,7 @@ export function ContactSection() {
 
           <p className="mt-3.5 max-w-md text-[14px] sm:text-[15px] text-[var(--sky-fg)]/90 sm:text-[var(--sky-muted)] leading-relaxed">
             Have a project, idea, or role in mind? I&apos;d love to hear from
-            you — tell me a little about it.
+            you. Tell me a little about it.
           </p>
 
           {/* Direct email link + copy action floating cleanly on sky */}
@@ -300,7 +300,7 @@ export function ContactSection() {
                         exit={{ opacity: 0 }}
                         className="inline-flex items-center gap-1.5"
                       >
-                        <span>Couldn&apos;t send — try again</span>
+                        <span>Couldn&apos;t send, please try again</span>
                       </motion.span>
                     )}
                   </AnimatePresence>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { stagger } from "@/lib/motion";
 import { site, gmailComposeUrl } from "@/lib/data/site";
-import { AthulSignature } from "@/components/about/AthulSignature";
 import RotatingText from "@/components/ui/RotatingText";
 
 const SPECIALTIES = [
@@ -39,24 +38,26 @@ export function AboutSection() {
         <motion.h1
           variants={stagger.item}
           data-wildlife-obstacle
-          className="flex flex-wrap items-center gap-[0.25em] mb-4 text-[clamp(2.15rem,8.5vw,4.25rem)] font-semibold tracking-[-0.04em] leading-[1.08] text-[var(--sky-fg)] w-fit max-w-full"
+          className="flex flex-wrap items-baseline mb-4 text-[clamp(2.25rem,8.5vw,4.35rem)] font-semibold tracking-[-0.04em] leading-[1.06] text-[var(--sky-fg)] w-fit max-w-full"
         >
-          <span className="flex flex-wrap items-baseline">
-            hi. I&apos;m&nbsp;
-            <AthulSignature />
+          <span>
+            Hi, I&apos;m{" "}
+            <span className="font-serif italic font-normal tracking-[-0.02em] text-[1.12em]">
+              Athul.
+            </span>
           </span>
         </motion.h1>
 
-        <div className="mt-6 sm:mt-8 flex flex-col gap-4 sm:gap-5 max-w-[40rem]">
+        <div className="mt-6 sm:mt-8 flex flex-col gap-4 sm:gap-5 max-w-[56ch]">
           <motion.p
             variants={stagger.item}
             data-wildlife-obstacle
-            className="text-[16px] sm:text-[17px] md:text-[1.15rem] text-[var(--sky-muted)] leading-snug tracking-tight font-normal flex flex-wrap items-center gap-x-1.5 gap-y-1"
+            className="text-[16px] sm:text-[17px] md:text-[1.15rem] text-[var(--sky-muted)] leading-snug tracking-tight font-normal flex flex-wrap items-baseline gap-x-[0.28em] gap-y-1"
           >
-            <span>I build cool stuff with</span>
+            <span>I build stuff with</span>
             <RotatingText
               texts={SPECIALTIES}
-              mainClassName="inline-flex items-center font-normal text-[var(--sky-fg)]/85 overflow-hidden"
+              mainClassName="inline-flex items-baseline font-semibold text-[var(--sky-fg)] overflow-hidden"
               splitLevelClassName="overflow-hidden"
               effect="slide"
               blur={4}
@@ -74,7 +75,7 @@ export function AboutSection() {
           >
             My focus is on <InlineChip>AI</InlineChip>,{" "}
             <InlineChip>machine learning</InlineChip>, and{" "}
-            <InlineChip>deep learning</InlineChip>—not just as technical fields,
+            <InlineChip>deep learning</InlineChip>, not just as technical fields,
             but as tools to create meaningful impact. I&apos;m constantly improving
             myself through projects, experimentation, and hands-on
             problem-solving.
@@ -104,7 +105,7 @@ export function AboutSection() {
             <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-x-5 sm:gap-y-2 text-[13px] font-mono text-[var(--sky-fg)] sm:text-[var(--sky-dim)] sm:pl-1">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-x-5 sm:gap-y-2 text-[13.5px] sm:text-[14px] font-sans font-medium text-[var(--sky-fg)] sm:text-[var(--sky-fg)]/85 sm:pl-1">
             <a
               href={gmailComposeUrl()}
               target="_blank"

@@ -19,7 +19,7 @@ const achievements: Achievement[] = [
     event: "Google Cloud Code for Communities, Edition 2",
     year: "2026",
     description:
-      "Built AirGrid (Team Infinite Loops) — hyperlocal pollution intelligence fusing citizen reports, satellite aerosol anomalies, and ground sensors.",
+      "Built AirGrid (Team Infinite Loops), hyperlocal pollution intelligence fusing citizen reports, satellite aerosol anomalies, and ground sensors.",
     repoUrl: "https://github.com/AthulRm18/airgrid",
     repoLabel: "AirGrid",
     isFirstPlace: true,
@@ -29,7 +29,7 @@ const achievements: Achievement[] = [
     event: "Honeywell Technologies Hackathon",
     year: "2026",
     description:
-      "Built Harmonix — predictive engine diagnostics and powertrain fault optimization using multivariable sensor data.",
+      "Built Harmonix for predictive engine diagnostics and powertrain fault optimization using multivariable sensor data.",
     repoUrl: "https://github.com/AthulRm18/Harmonix",
     repoLabel: "Harmonix",
   },
@@ -38,7 +38,7 @@ const achievements: Achievement[] = [
     event: "TechSolstice Hackathon, MAHE Bengaluru",
     year: "2025",
     description:
-      "Built CorteX — autonomous Kubernetes chaos engineering and self-healing platform with sub-15s ML recovery.",
+      "Built CorteX, an autonomous Kubernetes chaos engineering and self-healing platform with sub-15s ML recovery.",
     repoUrl:
       "https://github.com/Floccinauci-nihilipilification/Self_healing_optimizer",
     repoLabel: "CorteX",
@@ -181,7 +181,7 @@ export function AchievementsSection() {
                   <div className="flex items-baseline justify-between gap-4">
                     <p className="text-[15px] sm:text-base leading-snug tracking-tight text-[var(--sky-fg)]">
                       <span className="font-semibold">{item.placement}</span>
-                      <span className="mx-2 text-[var(--sky-dim)]">—</span>
+                      <span className="mx-2 text-[var(--sky-dim)]">·</span>
                       <span className="text-[var(--sky-muted)]">{item.event}</span>
                     </p>
 

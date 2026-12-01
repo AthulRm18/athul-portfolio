@@ -329,9 +329,9 @@
 /* Sky-adaptive surface tokens scoped to the Home nature canvas */
 .sky-surface,
 .sky-surface[data-sky="day"] {
-  --sky-fg: #111827;
-  --sky-muted: rgba(17, 24, 39, 0.72);
-  --sky-dim: rgba(17, 24, 39, 0.52);
+  --sky-fg: #090d16;
+  --sky-muted: rgba(9, 13, 22, 0.86);
+  --sky-dim: rgba(9, 13, 22, 0.72);
   --sky-card: rgba(255, 255, 255, 0.58);
   --sky-card-hover: rgba(255, 255, 255, 0.78);
   --sky-border: rgba(17, 24, 39, 0.11);
@@ -375,9 +375,9 @@
 
 /* Crisp dark-on-white tokens for middle content sections over the white paper backdrop */
 .middle-paper-theme {
-  --sky-fg: #0f172a;
-  --sky-muted: rgba(15, 23, 42, 0.72);
-  --sky-dim: rgba(15, 23, 42, 0.56);
+  --sky-fg: #090d16;
+  --sky-muted: rgba(9, 13, 22, 0.78);
+  --sky-dim: rgba(9, 13, 22, 0.62);
   --sky-card: rgba(255, 255, 255, 0.92);
   --sky-card-hover: rgba(255, 255, 255, 0.99);
   --sky-border: rgba(15, 23, 42, 0.08);

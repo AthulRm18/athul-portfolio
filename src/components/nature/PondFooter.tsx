@@ -14,7 +14,7 @@ export function PondFooter() {
         <ContactSection />
       </div>
       <div className="w-full px-5 sm:px-8 flex items-end justify-start pointer-events-none">
-        <div className="pointer-events-auto text-xs sm:text-[13px] font-sans font-medium tracking-tight text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
+        <div className="pointer-events-auto text-xs sm:text-[13px] font-sans font-medium tracking-tight text-slate-900/75">
           © {new Date().getFullYear()} {site.name}
         </div>
       </div>

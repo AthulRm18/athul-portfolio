@@ -57,7 +57,7 @@ export const projects: Project[] = [
     index: "01",
     title: "Search Re-Ranker",
     tagline: "Ecommerce search that weighs trust, not just relevance.",
-    hook: "Ranking that weighs trust alongside relevance — down to the browser.",
+    hook: "Ranking that weighs trust alongside relevance, down to the browser.",
     cardLabel: "ML · FULL STACK",
     description:
       "What if search optimized for user trust, not just clicks and ads? An end-to-end pipeline with learning-to-rank, live review trust scoring, FastAPI backend, React dashboard, and a Chrome extension that reorders Amazon results with ranking insights.",
@@ -107,10 +107,10 @@ export const projects: Project[] = [
     index: "02",
     title: "CorteX",
     tagline: "Self-healing Kubernetes when chaos hits your cluster.",
-    hook: "Chaos in, recovery out \u2014 roughly fifteen seconds later.",
+    hook: "Chaos in, recovery out, roughly fifteen seconds later.",
     cardLabel: "HACKATHON · KUBERNETES",
     description:
-      "Built in 36 hours at Tech Solstice with my teammates \u2014 an end-to-end platform that injects real faults, detects anomalies with Isolation Forest, and triggers self-healing through a custom Kubernetes operator. Recovery in ~15 seconds, zero human intervention.",
+      "Built in 36 hours at Tech Solstice with my teammates: an end-to-end platform that injects real faults, detects anomalies with Isolation Forest, and triggers self-healing through a custom Kubernetes operator. Recovery in ~15 seconds, zero human intervention.",
     categories: [
       "Kubernetes",
       "Chaos Engineering",
@@ -167,7 +167,7 @@ export const projects: Project[] = [
     hook: "Hex-grid forecasts for where demand moves next.",
     cardLabel: "GEOSPATIAL · FORECASTING",
     description:
-      "Inspired by how Uber and Swiggy anticipate demand before peaks \u2014 H3 hexagonal indexing, time-series forecasting, and geospatial visualization to predict surge hotspots and guide drivers before congestion forms.",
+      "Inspired by how Uber and Swiggy anticipate demand before peaks, combining H3 hexagonal indexing, time-series forecasting, and geospatial visualization to predict surge hotspots and guide drivers before congestion forms.",
     categories: ["H3 Geospatial", "Forecasting", "Python", "Visualization"],
     categoryType: "geospatial",
     metrics: [
@@ -216,7 +216,7 @@ export const projects: Project[] = [
     hook: "Multivariable DSP & AI ensemble catching engine faults before failure.",
     cardLabel: "AI · SIGNAL PROCESSING",
     description:
-      "Built for the Honeywell Technologies industrial assessment — an end-to-end predictive engine diagnostics platform capturing high-frequency vibration, acoustic, and ignition coil telemetry, extracting FFT/STFT/Hilbert DSP signatures, diagnosing faults via SVM, CNN, ANN & Isolation Forest, forecasting Remaining Useful Life, and optimizing calibration with NSGA-II.",
+      "Built for the Honeywell Technologies industrial assessment, this end-to-end predictive engine diagnostics platform captures high-frequency vibration, acoustic, and ignition coil telemetry, extracts FFT/STFT/Hilbert DSP signatures, diagnoses faults via SVM, CNN, ANN & Isolation Forest, forecasts Remaining Useful Life, and optimizes calibration with NSGA-II.",
     categories: ["FastAPI", "PyTorch", "Signal Processing", "NSGA-II"],
     categoryType: "machine-learning",
     metrics: [
