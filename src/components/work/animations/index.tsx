@@ -1,34 +1,29 @@
 "use client";
 
 import type { Project } from "@/lib/data/projects";
-import { Hub, Phosphor, Riffle, Terrain } from "@lucasmarkes/hairline/react";
+import { SearchRankerFigure } from "./SearchRankerFigure";
+import { CortexFigure } from "./CortexFigure";
+import { SurgeFigure } from "./SurgeFigure";
+import { HarmonixFigure } from "./HarmonixFigure";
 
 const FIGURE_LABELS: Record<Project["categoryType"], string> = {
-  "full-stack": "Search Re-Ranker — interactive ranking cards",
-  kubernetes: "CorteX — self-healing microservice cluster hub",
-  geospatial: "Surge Engine — spatial demand terrain grid",
-  "machine-learning": "Harmonix — engine vibration & spectral telemetry matrix",
+  "full-stack": "Search Re-Ranker: a sponsored result sinks as a verified, trusted result rises to the top",
+  kubernetes: "CorteX: a faulty pod is detected, evicted and replaced by the self-healing operator",
+  geospatial: "Surge Engine: hex-grid demand forecast routing a driver to the next surge hotspot",
+  "machine-learning": "Harmonix: vibration trace and FFT spectrum flagging a misfire harmonic",
 };
 
 export function ProjectAnimation({
   category,
   play = true,
-  intensity = 0.72,
 }: {
   category: Project["categoryType"];
   play?: boolean;
-  intensity?: number;
 }) {
-  const shared = {
-    theme: "light" as const,
-    play,
-    intensity,
-    label: FIGURE_LABELS[category],
-    className: "w-full h-full max-w-[216px] max-h-[172px] mx-auto",
-  };
+  const props = { play, label: FIGURE_LABELS[category] };
 
-  if (category === "full-stack") return <Riffle {...shared} />;
-  if (category === "kubernetes") return <Hub {...shared} />;
-  if (category === "geospatial") return <Terrain {...shared} />;
-  return <Phosphor {...shared} />;
+  if (category === "full-stack") return <SearchRankerFigure {...props} />;
+  if (category === "kubernetes") return <CortexFigure {...props} />;
+  if (category === "geospatial") return <SurgeFigure {...props} />;
+  return <HarmonixFigure {...props} />;
 }

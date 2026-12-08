@@ -29,6 +29,7 @@ interface CardTheme {
   border: string;
   chip: string;
   scrim: string;
+  accent: string;
 }
 
 const CARD_THEMES: Record<string, CardTheme> = {
@@ -42,6 +43,7 @@ const CARD_THEMES: Record<string, CardTheme> = {
     border: "rgba(15, 46, 37, 0.14)",
     chip: "rgba(255, 255, 255, 0.56)",
     scrim: "linear-gradient(to top, rgba(138, 206, 182, 0.78) 0%, rgba(164, 220, 200, 0.30) 52%, transparent 100%)",
+    accent: "#1f9d74",
   },
   cortex: {
     topRgb: [232, 238, 252],
@@ -53,6 +55,7 @@ const CARD_THEMES: Record<string, CardTheme> = {
     border: "rgba(22, 32, 68, 0.14)",
     chip: "rgba(255, 255, 255, 0.56)",
     scrim: "linear-gradient(to top, rgba(150, 174, 238, 0.78) 0%, rgba(176, 194, 244, 0.30) 52%, transparent 100%)",
+    accent: "#4767e6",
   },
   "surge-engine": {
     topRgb: [242, 233, 251],
@@ -64,6 +67,7 @@ const CARD_THEMES: Record<string, CardTheme> = {
     border: "rgba(43, 25, 68, 0.14)",
     chip: "rgba(255, 255, 255, 0.56)",
     scrim: "linear-gradient(to top, rgba(176, 146, 220, 0.78) 0%, rgba(196, 172, 232, 0.30) 52%, transparent 100%)",
+    accent: "#8b5bd8",
   },
   harmonix: {
     topRgb: [252, 237, 232],
@@ -75,6 +79,7 @@ const CARD_THEMES: Record<string, CardTheme> = {
     border: "rgba(59, 24, 18, 0.14)",
     chip: "rgba(255, 255, 255, 0.56)",
     scrim: "linear-gradient(to top, rgba(226, 166, 146, 0.78) 0%, rgba(236, 188, 172, 0.30) 52%, transparent 100%)",
+    accent: "#e0603f",
   },
 };
 
@@ -152,6 +157,8 @@ export function ProjectCard({ project, onCardClick, play = true }: ProjectCardPr
     "--hairline-mid": theme.inkDim,
     "--hairline-lo": theme.border,
     "--hairline-stroke": "1.15",
+    "--art-accent": theme.accent,
+    "--art-alert": "#e5484d",
   } as CSSProperties;
 
   return (

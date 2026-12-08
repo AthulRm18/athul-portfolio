@@ -38,17 +38,10 @@ export function AboutSection() {
         <motion.h1
           variants={stagger.item}
           data-wildlife-obstacle
-          className="flex flex-wrap items-baseline mb-4 text-[clamp(2.25rem,8.5vw,4.35rem)] font-semibold tracking-[-0.04em] leading-[1.06] text-[var(--sky-fg)] w-fit max-w-full"
+          className="flex flex-wrap items-baseline mb-4 text-[clamp(2.25rem,8.5vw,4.35rem)] font-medium tracking-[-0.035em] leading-[1.06] text-[var(--sky-fg)] w-fit max-w-full"
+          style={{ fontFamily: "var(--font-inter), var(--font-sans), sans-serif" }}
         >
-          <span>
-            Hi, I&apos;m{" "}
-            <span
-              className="italic font-medium tracking-[-0.02em] text-[1.05em] leading-[inherit] align-baseline"
-              style={{ fontFamily: "var(--font-name), Georgia, serif" }}
-            >
-              Athul.
-            </span>
-          </span>
+          Hi, I&apos;m Athul.
         </motion.h1>
 
         <div className="mt-6 sm:mt-8 flex flex-col gap-4 sm:gap-5 max-w-[56ch]">
