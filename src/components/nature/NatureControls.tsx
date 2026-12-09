@@ -106,7 +106,7 @@ export function NatureControls() {
           }`}
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold tracking-tight opacity-90">
+            <span className="text-xs font-medium opacity-90">
               Sun &amp; Time Dial
             </span>
             <div className="flex items-center gap-1.5">
@@ -173,7 +173,7 @@ export function NatureControls() {
               onClick={() =>
                 setTimeMode(timeMode === "auto" ? "live" : "auto")
               }
-              className="inline-flex items-center justify-center gap-1.5 px-2 py-1 text-xs font-medium tracking-tight opacity-85 hover:opacity-100 transition-opacity cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-2 py-1 text-xs font-medium opacity-85 hover:opacity-100 transition-opacity cursor-pointer"
             >
               {timeMode === "auto" ? (
                 <>

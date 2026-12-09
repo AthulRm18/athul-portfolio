@@ -85,8 +85,8 @@ export function ContactSection() {
               "blur(calc((1 - var(--footer-contact-reveal, 1)) * 6px))",
           }}
         >
-          <h2 className="text-3xl sm:text-[2.75rem] font-bold tracking-tight text-[var(--sky-fg)] leading-tight">
-            Get in Touch
+          <h2 className="text-3xl sm:text-[2.75rem] font-medium tracking-[-0.02em] text-[var(--sky-fg)] leading-tight">
+            Get in touch
           </h2>
 
           <p className="mt-3.5 max-w-md text-[14px] sm:text-[15px] text-[var(--sky-fg)]/90 sm:text-[var(--sky-muted)] leading-relaxed">
@@ -124,7 +124,7 @@ export function ContactSection() {
             <button
               type="button"
               onClick={() => setComposerOpen((prev) => !prev)}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--sky-card)] px-5 py-2.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md transition-all duration-300 hover:bg-[var(--sky-card-hover)] cursor-pointer shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--sky-card)] px-5 py-2.5 text-sm font-medium text-[var(--sky-fg)] backdrop-blur-md transition-colors duration-150 hover:bg-[var(--sky-card-hover)] cursor-pointer shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
             >
               <span>Let&apos;s connect</span>
               <Send className="w-3.5 h-3.5 opacity-80" />
@@ -134,7 +134,7 @@ export function ContactSection() {
               href={site.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center rounded-full bg-[var(--sky-chip)] px-4 py-2.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_4px_16px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)]"
+              className="inline-flex items-center rounded-full bg-[var(--sky-chip)] px-4 py-2.5 text-sm font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_4px_16px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)]"
             >
               LinkedIn
             </a>
@@ -143,7 +143,7 @@ export function ContactSection() {
               href={site.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center rounded-full bg-[var(--sky-chip)] px-4 py-2.5 text-[13px] font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_4px_16px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)]"
+              className="inline-flex items-center rounded-full bg-[var(--sky-chip)] px-4 py-2.5 text-sm font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_4px_16px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)]"
             >
               GitHub
             </a>
@@ -239,7 +239,7 @@ export function ContactSection() {
                   type="submit"
                   whileTap={status === "idle" ? { scale: 0.96 } : undefined}
                   disabled={status === "sending" || status === "sent"}
-                  className={`group inline-flex items-center justify-center gap-2 rounded-full border px-5 py-2 text-xs font-medium backdrop-blur-md shadow-sm transition-all duration-300 cursor-pointer ${
+                  className={`group inline-flex items-center justify-center gap-2 rounded-full border px-5 py-2 text-xs font-medium backdrop-blur-md shadow-sm transition-[background-color,border-color,color,opacity] duration-150 cursor-pointer ${
                     status === "error"
                       ? "border-red-500/40 bg-red-500/15 text-[var(--sky-fg)]"
                       : "border-[var(--sky-border-strong)] bg-[var(--sky-chip)] text-[var(--sky-fg)] hover:bg-[var(--sky-card-hover)]"

@@ -172,7 +172,7 @@ export function ProjectCard({ project, onCardClick, play = true }: ProjectCardPr
         {/* Top soft pastel rounded artwork frame with subtle Bayer pixel shading */}
         <div
           style={artVars}
-          className="relative h-[248px] sm:h-[268px] w-full overflow-hidden rounded-2xl border border-slate-900/[0.06] shadow-[0_10px_28px_rgba(15,23,42,0.06)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1 group-hover:shadow-[0_16px_36px_rgba(15,23,42,0.10)]"
+          className="relative h-[248px] sm:h-[268px] w-full overflow-hidden rounded-2xl border border-slate-900/[0.06] shadow-[0_10px_28px_rgba(15,23,42,0.06)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:shadow-[0_16px_36px_rgba(15,23,42,0.10)]"
         >
           <PixelCardBackdrop theme={theme} />
 
@@ -194,7 +194,7 @@ export function ProjectCard({ project, onCardClick, play = true }: ProjectCardPr
           />
           <div className="absolute inset-x-0 bottom-0 px-4 pb-4">
             <h3
-              className="text-[18px] sm:text-[19px] font-semibold tracking-[-0.02em] leading-tight"
+              className="text-lg font-medium leading-tight"
               style={{ color: theme.ink }}
             >
               {project.title}
@@ -204,7 +204,7 @@ export function ProjectCard({ project, onCardClick, play = true }: ProjectCardPr
 
         {/* Clean caption & inline link on white paper below artwork */}
         <div className="pt-3.5 px-0.5">
-          <p className="text-[13.5px] leading-[1.52] text-slate-600 line-clamp-2 min-h-[2.65em]">
+          <p className="text-sm leading-5 text-slate-600 line-clamp-2 min-h-[2.65em]">
             {project.hook}
           </p>
 

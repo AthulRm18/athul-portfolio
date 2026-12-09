@@ -138,14 +138,13 @@ export function AchievementsSection() {
     >
       <div className="max-w-4xl mx-auto">
         <FadeContent
-          blur
-          duration={0.95}
+          duration={0.5}
           ease="power2.out"
           initialOpacity={0}
           threshold={0.18}
         >
           <div data-wildlife-obstacle className="mb-7 sm:mb-9 w-fit">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[var(--sky-fg)]">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[var(--sky-fg)]">
               Achievements
             </h2>
           </div>
@@ -154,8 +153,7 @@ export function AchievementsSection() {
         <div className="relative">
           <SectionSkyGlow variant="mist" />
           <FadeContent
-            blur
-            duration={0.9}
+            duration={0.5}
             stagger={0.1}
             staggerFrom="start"
             ease="power2.out"
@@ -179,18 +177,18 @@ export function AchievementsSection() {
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-baseline justify-between gap-4">
-                    <p className="text-[15px] sm:text-base leading-snug tracking-tight text-[var(--sky-fg)]">
+                    <p className="text-[15px] sm:text-base leading-snug text-[var(--sky-fg)]">
                       <span className="font-semibold">{item.placement}</span>
                       <span className="mx-2 text-[var(--sky-dim)]">·</span>
                       <span className="text-[var(--sky-muted)]">{item.event}</span>
                     </p>
 
-                    <span className="shrink-0 font-mono text-xs sm:text-[13px] text-[var(--sky-dim)] tabular-nums">
+                    <span className="shrink-0 font-mono text-xs text-[var(--sky-dim)] tabular-nums">
                       {item.year}
                     </span>
                   </div>
 
-                  <p className="mt-1 text-[13.5px] sm:text-sm leading-relaxed text-[var(--sky-muted)]">
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--sky-muted)]">
                     {item.description.split(item.repoLabel)[0]}
                     <a
                       href={item.repoUrl}

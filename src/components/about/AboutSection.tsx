@@ -48,7 +48,7 @@ export function AboutSection() {
           <motion.p
             variants={stagger.item}
             data-wildlife-obstacle
-            className="text-[16px] sm:text-[17px] md:text-[1.15rem] text-[var(--sky-muted)] leading-snug tracking-tight font-normal flex flex-wrap items-baseline gap-x-[0.28em] gap-y-1"
+            className="text-base sm:text-lg text-[var(--sky-muted)] leading-snug font-normal flex flex-wrap items-baseline gap-x-[0.28em] gap-y-1"
           >
             <span>I build stuff with</span>
             <RotatingText
@@ -67,24 +67,24 @@ export function AboutSection() {
           <motion.p
             variants={stagger.item}
             data-wildlife-obstacle
-            className="text-[14.5px] sm:text-[15px] md:text-[1.02rem] text-[var(--sky-muted)] leading-relaxed tracking-tight"
+            className="text-[15px] md:text-base text-[var(--sky-muted)] leading-relaxed"
           >
-            My focus is on <InlineChip>AI</InlineChip>,{" "}
-            <InlineChip>machine learning</InlineChip>, and{" "}
-            <InlineChip>deep learning</InlineChip>, not just as technical fields,
-            but as tools to create meaningful impact. I&apos;m constantly improving
-            myself through projects, experimentation, and hands-on
-            problem-solving.
+            I work across <InlineChip>AI</InlineChip>,{" "}
+            <InlineChip>machine learning</InlineChip> and{" "}
+            <InlineChip>deep learning</InlineChip>, and I learn by shipping
+            projects end to end, from the model to the interface people
+            actually use.
           </motion.p>
 
           <motion.p
             variants={stagger.item}
             data-wildlife-obstacle
-            className="text-[14.5px] sm:text-[15px] md:text-[1.02rem] text-[var(--sky-muted)] leading-relaxed tracking-tight"
+            className="text-[15px] md:text-base text-[var(--sky-muted)] leading-relaxed"
           >
-            What drives me most is building solutions that are smart in design,
-            practical in use, and capable of improving how people experience
-            technology every day.
+            Right now I&apos;m deep in <InlineChip>LLM agents</InlineChip> and{" "}
+            <InlineChip>evals</InlineChip>: building agents that plan and use
+            tools reliably, and measuring whether they actually do what
+            they&apos;re supposed to.
           </motion.p>
         </div>
 
@@ -95,7 +95,7 @@ export function AboutSection() {
         >
           <Link
             href="#contact"
-            className="group inline-flex items-center gap-2 rounded-full bg-[var(--sky-chip)] px-5 py-2.5 text-sm font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_6px_20px_rgba(15,23,42,0.12)] transition-all duration-300 hover:bg-[var(--sky-card-hover)]"
+            className="group inline-flex items-center gap-2 rounded-full bg-[var(--sky-chip)] px-5 py-2.5 text-sm font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_6px_20px_rgba(15,23,42,0.12)] transition-colors duration-150 hover:bg-[var(--sky-card-hover)]"
           >
             Let&apos;s connect
             <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />

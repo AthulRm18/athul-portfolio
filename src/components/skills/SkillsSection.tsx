@@ -94,14 +94,13 @@ export function SkillsSection() {
     >
       <div className="max-w-4xl mx-auto">
         <FadeContent
-          blur
-          duration={0.95}
+          duration={0.5}
           ease="power2.out"
           initialOpacity={0}
           threshold={0.18}
         >
           <div data-wildlife-obstacle className="mb-7 sm:mb-9 w-fit">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[var(--sky-fg)]">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[var(--sky-fg)]">
               Technologies I work with
             </h2>
           </div>
@@ -122,7 +121,7 @@ export function SkillsSection() {
                 key={category.title}
                 className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5 px-5 sm:px-7 py-4 sm:py-5"
               >
-                <span className="sm:w-44 shrink-0 font-sans text-[13.5px] sm:text-sm font-medium tracking-tight text-[var(--sky-fg)]/85">
+                <span className="sm:w-44 shrink-0 font-sans text-sm font-medium text-[var(--sky-fg)]/85">
                   {category.title}
                 </span>
 
@@ -130,7 +129,7 @@ export function SkillsSection() {
                   {category.skills.map((skill) => (
                     <span
                       key={skill.name}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900/[0.08] bg-slate-900/[0.025] px-2.5 py-1 text-[12px] font-medium text-[var(--sky-fg)] transition-colors hover:bg-slate-900/[0.055]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900/[0.08] bg-slate-900/[0.025] px-2.5 py-1 text-xs font-medium text-[var(--sky-fg)] transition-colors hover:bg-slate-900/[0.055]"
                     >
                       <BrandIcon id={skill.iconId} isLightSky={true} />
                       <span>{skill.name}</span>

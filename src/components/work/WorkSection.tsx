@@ -239,14 +239,13 @@ export function WorkSection() {
       <div className="max-w-4xl mx-auto">
         <div className="mb-7 sm:mb-8 flex items-end justify-between gap-4">
           <FadeContent
-            blur
-            duration={0.95}
+            duration={0.5}
             ease="power2.out"
             initialOpacity={0}
             threshold={0.18}
           >
             <div data-wildlife-obstacle className="w-fit">
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[var(--sky-fg)]">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[var(--sky-fg)]">
                 Recent projects
               </h2>
             </div>
@@ -261,7 +260,7 @@ export function WorkSection() {
               type="button"
               onClick={() => stepCarousel(1)}
               aria-label="Previous project"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-all duration-200 hover:bg-slate-900/[0.09] hover:text-slate-950 active:scale-95 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900/[0.09] hover:text-slate-950 active:scale-[0.97] cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -269,7 +268,7 @@ export function WorkSection() {
               type="button"
               onClick={() => stepCarousel(-1)}
               aria-label="Next project"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-all duration-200 hover:bg-slate-900/[0.09] hover:text-slate-950 active:scale-95 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900/[0.09] hover:text-slate-950 active:scale-[0.97] cursor-pointer"
             >
               <ArrowRight className="w-4 h-4" />
             </button>

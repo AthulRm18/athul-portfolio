@@ -146,7 +146,7 @@ export function Header({ nature = false }: { nature?: boolean }) {
             {nature ? (
               <BrandSignatureLogo />
             ) : (
-              <span className="text-sm font-medium tracking-tight text-fg hover:text-accent transition-colors shrink-0">
+              <span className="text-sm font-medium text-fg hover:text-accent transition-colors shrink-0">
                 Athul R Mohan
               </span>
             )}
