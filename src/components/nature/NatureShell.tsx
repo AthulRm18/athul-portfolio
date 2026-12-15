@@ -20,9 +20,10 @@ function NatureSurface({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={atmosphere.cssVars as CSSProperties}
+      data-dark={atmosphere.isDayTextDark ? undefined : ""}
       className="sky-surface relative min-h-screen overflow-x-clip transition-colors duration-500"
     >
-      <div aria-hidden className="fixed inset-0 z-0 bg-white" />
+      <div aria-hidden className="sky-paper fixed inset-0 z-0" />
       <div
         aria-hidden
         className="sky-backdrop page-frame fixed inset-y-0 z-0"

@@ -34,7 +34,7 @@ export default function HomePage() {
           <div data-hero-sky className="frame-column">
             <AboutSection />
           </div>
-          <div className="middle-paper-theme bg-white">
+          <div className="middle-paper-theme sky-paper">
             <FrameRule />
             <div className="frame-column">
               <WorkSection />

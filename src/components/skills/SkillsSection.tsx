@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { motion } from "framer-motion";
 import { transition } from "@/lib/motion";
 import FadeContent from "@/components/ui/FadeContent";
@@ -63,21 +64,15 @@ const skillCategories: SkillCategory[] = [
   },
 ];
 
-function BrandIcon({
-  id,
-  isLightSky,
-}: {
-  id: keyof typeof TECH_ICONS;
-  isLightSky: boolean;
-}) {
+function BrandIcon({ id }: { id: keyof typeof TECH_ICONS }) {
   const icon = TECH_ICONS[id];
   if (!icon) return null;
 
   return (
     <svg
       viewBox="0 0 24 24"
-      className="w-3.5 h-3.5 shrink-0"
-      fill={isLightSky ? icon.lightColor : icon.darkColor}
+      className="w-3.5 h-3.5 shrink-0 fill-[var(--icon-day)] night:fill-[var(--icon-night)]"
+      style={{ "--icon-day": icon.lightColor, "--icon-night": icon.darkColor } as CSSProperties}
       aria-hidden="true"
     >
       <path d={icon.path} />
@@ -127,7 +122,7 @@ export function SkillsSection() {
                     key={skill.name}
                     className="inline-flex items-center gap-2 text-sm leading-6 text-[var(--sky-muted)]"
                   >
-                    <BrandIcon id={skill.iconId} isLightSky={true} />
+                    <BrandIcon id={skill.iconId} />
                     {skill.name}
                   </li>
                 ))}

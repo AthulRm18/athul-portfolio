@@ -14,7 +14,7 @@ export function PondFooter() {
       >
         <ContactSection />
       </div>
-      <div className="middle-paper-theme bg-white pb-[var(--frame-nav)]">
+      <div className="middle-paper-theme sky-paper pb-[var(--frame-nav)]">
         <FrameRule />
         <div className="frame-column flex h-[var(--frame-foot)] items-center text-[13px] text-[var(--sky-muted)]">
           © {new Date().getFullYear()} {site.name}

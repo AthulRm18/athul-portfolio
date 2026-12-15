@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { recentProjects } from "@/lib/data/projects";
 import { ProjectCard } from "@/components/work/ProjectCard";
 import FadeContent from "@/components/ui/FadeContent";
+import { useIsDark } from "@/components/nature/NatureThemeContext";
 
 function wrapNeg(value: number, cycle: number): number {
   if (cycle <= 0) return 0;
@@ -20,7 +21,12 @@ const EDGE_BAYER = [
   15 / 16, 7 / 16, 13 / 16, 5 / 16,
 ];
 
+/** Must match .sky-paper in globals.css */
+const PAPER_DAY = [255, 255, 255];
+const PAPER_NIGHT = [0, 0, 0];
+
 function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
+  const isDark = useIsDark();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -30,6 +36,7 @@ function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
     if (!ctx) return;
 
     const PIX = 4;
+    const [r, g, b] = isDark ? PAPER_NIGHT : PAPER_DAY;
     const draw = () => {
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
@@ -49,7 +56,7 @@ function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
         for (let px = 0; px < gw; px++) {
           const u = px / Math.max(1, gw - 1);
           const distIn = side === "left" ? u : 1 - u;
-          // Smooth silky fade + delicate Hero 4px Bayer pixel shimmer dissolving to #ffffff
+          // Smooth silky fade + delicate Hero 4px Bayer pixel shimmer dissolving into the paper
           const norm = Math.min(1, Math.max(0, (distIn - 0.06 + wave) / 0.88));
           const raw = 1 - norm;
 
@@ -64,9 +71,9 @@ function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
           }
 
           const idx = (py * gw + px) * 4;
-          data[idx] = 255;
-          data[idx + 1] = 255;
-          data[idx + 2] = 255;
+          data[idx] = r;
+          data[idx + 1] = g;
+          data[idx + 2] = b;
           data[idx + 3] = Math.round(mixAmt * 255);
         }
       }
@@ -78,7 +85,7 @@ function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
     const ro = new ResizeObserver(draw);
     ro.observe(canvas);
     return () => ro.disconnect();
-  }, [side]);
+  }, [side, isDark]);
 
   return (
     <canvas
@@ -283,7 +290,7 @@ export function WorkSection() {
               type="button"
               onClick={() => stepCarousel(1)}
               aria-label="Previous project"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900/[0.09] hover:text-slate-950 active:scale-[0.97] cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900/[0.09] hover:text-slate-950 night:bg-white/[0.08] night:text-slate-200 night:hover:bg-white/[0.14] night:hover:text-white active:scale-[0.97] cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -291,7 +298,7 @@ export function WorkSection() {
               type="button"
               onClick={() => stepCarousel(-1)}
               aria-label="Next project"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900/[0.09] hover:text-slate-950 active:scale-[0.97] cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900/[0.045] text-slate-700 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-900/[0.09] hover:text-slate-950 night:bg-white/[0.08] night:text-slate-200 night:hover:bg-white/[0.14] night:hover:text-white active:scale-[0.97] cursor-pointer"
             >
               <ArrowRight className="w-4 h-4" />
             </button>

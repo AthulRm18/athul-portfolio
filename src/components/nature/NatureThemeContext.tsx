@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,6 +13,7 @@ import React, {
 import {
   computeSkyAtmosphere,
   formatHourFloat,
+  isDarkHour,
   type SkyAtmosphere,
 } from "./skyAtmosphere";
 
@@ -25,12 +27,39 @@ interface NatureThemeContextValue {
   setManualHour: (hour: number) => void;
   setTimeMode: (mode: TimeMode) => void;
   resetToLive: () => void;
+  toggleDark: () => void;
   soundEnabled: boolean;
   toggleSound: () => void;
   setScrollProximity: (scrollNorm: number) => void;
 }
 
 const NatureThemeContext = createContext<NatureThemeContextValue | null>(null);
+
+/** Kept apart from the rest, which changes with every minute of the sky */
+const DarkContext = createContext(false);
+
+/** Set by the header button; also read before the first paint in layout.tsx */
+const MODE_KEY = "sky-mode";
+const DARK_HOUR = 22;
+const LIGHT_HOUR = 12.5;
+
+function readMode(): "dark" | "light" | null {
+  try {
+    const saved = window.localStorage.getItem(MODE_KEY);
+    return saved === "dark" || saved === "light" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveMode(mode: "dark" | "light" | null) {
+  try {
+    if (mode) window.localStorage.setItem(MODE_KEY, mode);
+    else window.localStorage.removeItem(MODE_KEY);
+  } catch {
+    // Storage can be blocked; the button still works for this visit
+  }
+}
 
 function getLocalHourFloat(d = new Date()): number {
   return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
@@ -114,7 +143,6 @@ export function NatureThemeProvider({
   }, [soundEnabled]);
 
   useEffect(() => {
-    setHourFloat(getLocalHourFloat());
     // The real colours are in place after this render; drop the night stand-in (layout.tsx)
     const id = window.setTimeout(() => {
       delete document.documentElement.dataset.skyStart;
@@ -122,12 +150,19 @@ export function NatureThemeProvider({
     return () => window.clearTimeout(id);
   }, []);
 
-  useEffect(() => {
+  /** Follows the visitor's clock, unless they chose dark or light and the clock disagrees */
+  const syncSky = useCallback((mode: "dark" | "light" | null) => {
+    const local = getLocalHourFloat();
+    const follows = !mode || (mode === "dark") === isDarkHour(local);
+    setTimeMode(follows ? "live" : "manual");
+    setHourFloat(follows ? local : mode === "dark" ? DARK_HOUR : LIGHT_HOUR);
+  }, []);
+
+  // Before paint, so coming back to the page after dark never flashes white
+  useLayoutEffect(() => {
     if (timeMode === "live") {
-      setHourFloat(getLocalHourFloat());
-      const id = window.setInterval(() => {
-        setHourFloat(getLocalHourFloat());
-      }, 10_000);
+      syncSky(readMode());
+      const id = window.setInterval(() => syncSky(readMode()), 10_000);
       return () => window.clearInterval(id);
     }
 
@@ -145,7 +180,7 @@ export function NatureThemeProvider({
     }
 
     return undefined;
-  }, [timeMode]);
+  }, [timeMode, syncSky]);
 
   const applyMixToAudio = useCallback(() => {
     const rig = audioRigRef.current;
@@ -199,9 +234,9 @@ export function NatureThemeProvider({
   }, []);
 
   const resetToLive = useCallback(() => {
-    setTimeMode("live");
-    setHourFloat(getLocalHourFloat());
-  }, []);
+    saveMode(null);
+    syncSky(null);
+  }, [syncSky]);
 
   const ensureAudioGraph = useCallback((): AudioRig | null => {
     if (audioRigRef.current) return audioRigRef.current;
@@ -473,6 +508,13 @@ export function NatureThemeProvider({
 
   const atmosphere = useMemo(() => computeSkyAtmosphere(hourFloat), [hourFloat]);
   const timeLabel = useMemo(() => formatHourFloat(hourFloat), [hourFloat]);
+  const isDark = !atmosphere.isDayTextDark;
+
+  const toggleDark = useCallback(() => {
+    const mode = isDark ? "light" : "dark";
+    saveMode(mode);
+    syncSky(mode);
+  }, [isDark, syncSky]);
 
   return (
     <NatureThemeContext.Provider
@@ -484,14 +526,20 @@ export function NatureThemeProvider({
         setManualHour,
         setTimeMode,
         resetToLive,
+        toggleDark,
         soundEnabled,
         toggleSound,
         setScrollProximity,
       }}
     >
-      {children}
+      <DarkContext.Provider value={isDark}>{children}</DarkContext.Provider>
     </NatureThemeContext.Provider>
   );
+}
+
+/** Whether the page is in its night colours. Only changes when day turns to night. */
+export function useIsDark() {
+  return useContext(DarkContext);
 }
 
 export function useNatureTheme() {

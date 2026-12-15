@@ -11,7 +11,7 @@ export function MobileNav({ nature = false }: { nature?: boolean }) {
     <nav
       className={
         nature
-          ? "sm:hidden fixed bottom-0 left-0 right-0 z-50 middle-paper-theme border-t border-[var(--sky-border)] bg-white"
+          ? "sm:hidden fixed bottom-0 left-0 right-0 z-50 middle-paper-theme border-t border-[var(--sky-border)] sky-paper"
           : "sm:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-bg/90 backdrop-blur-md"
       }
       aria-label="Mobile"

@@ -30,7 +30,13 @@ const LOGO_ROWS = [
   "###........###......###",
 ];
 /** Night sky down to sunset, blended with the same Bayer dither as the hero */
-const LOGO_SKY = ["#1b3766", "#3d66a6", "#b0849f", "#ea9a6c"];
+/** The night versions are in globals.css, since navy would vanish on dark paper */
+const LOGO_SKY = [
+  "var(--logo-1, #1b3766)",
+  "var(--logo-2, #3d66a6)",
+  "var(--logo-3, #b0849f)",
+  "var(--logo-4, #ea9a6c)",
+];
 const LOGO_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 function logoColor(x: number, y: number) {
@@ -83,7 +89,7 @@ export function Header({ nature = false }: { nature?: boolean }) {
 
   return (
     <motion.header
-      className={`fixed top-0 left-0 right-0 z-50${nature ? " middle-paper-theme bg-white" : ""}`}
+      className={`fixed top-0 left-0 right-0 z-50${nature ? " middle-paper-theme sky-paper" : ""}`}
     >
       {nature ? (
         <FrameRails />

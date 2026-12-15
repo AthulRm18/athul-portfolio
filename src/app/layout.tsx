@@ -63,9 +63,10 @@ export const viewport: Viewport = {
 };
 
 // The page is prerendered with daytime colours. After dark this marks it before the first
-// paint, so night visitors never see a white flash. Hours match isDayTextDark.
+// paint, so night visitors never see a white flash. A choice made with the dark mode button
+// wins over the clock. Hours match isDayTextDark, the key matches MODE_KEY.
 const NIGHT_START =
-  "(function(){var d=new Date(),h=d.getHours()+d.getMinutes()/60;if(h<5.64||h>=18.75)document.documentElement.dataset.skyStart='night'})()";
+  "(function(){var d=new Date(),h=d.getHours()+d.getMinutes()/60,m;try{m=localStorage.getItem('sky-mode')}catch(e){}if(m==='dark'||(m!=='light'&&(h<5.64||h>=18.75)))document.documentElement.dataset.skyStart='night'})()";
 
 export default function RootLayout({
   children,

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { useIsDark } from "@/components/nature/NatureThemeContext";
 import type { Project } from "@/lib/data/projects";
 
 interface ProjectCardProps {
@@ -47,7 +48,29 @@ const CARD_THEMES: Record<string, CardTheme> = {
   },
 };
 
-const DEFAULT_THEME: CardTheme = CARD_THEMES.tessera;
+/** The same four hues after dark */
+const NIGHT_CARD_THEMES: Record<string, CardTheme> = {
+  "search-reranker": {
+    topRgb: [20, 44, 50],
+    bottomRgb: [26, 66, 66],
+    glowRgb: [58, 128, 114],
+  },
+  tessera: {
+    topRgb: [44, 38, 38],
+    bottomRgb: [78, 60, 38],
+    glowRgb: [150, 110, 56],
+  },
+  "surge-engine": {
+    topRgb: [34, 30, 62],
+    bottomRgb: [54, 42, 92],
+    glowRgb: [104, 78, 160],
+  },
+  harmonix: {
+    topRgb: [48, 32, 44],
+    bottomRgb: [82, 46, 50],
+    glowRgb: [156, 84, 72],
+  },
+};
 
 function PixelCardBackdrop({ theme }: { theme: CardTheme }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -108,7 +131,8 @@ function PixelCardBackdrop({ theme }: { theme: CardTheme }) {
 }
 
 export function ProjectCard({ project, onCardClick }: ProjectCardProps) {
-  const theme = CARD_THEMES[project.slug] ?? DEFAULT_THEME;
+  const themes = useIsDark() ? NIGHT_CARD_THEMES : CARD_THEMES;
+  const theme = themes[project.slug] ?? themes.tessera;
 
   return (
     <article data-wildlife-obstacle className="w-full select-none">
@@ -136,16 +160,16 @@ export function ProjectCard({ project, onCardClick }: ProjectCardProps) {
           )}
         </div>
 
-        {/* Caption on white paper below the panel */}
+        {/* Caption on the paper below the panel */}
         <div className="pt-4 px-0.5">
-          <h3 className="mb-1 text-base font-medium leading-6 text-slate-900">
+          <h3 className="mb-1 text-base font-medium leading-6 text-slate-900 night:text-slate-100">
             {project.title}
           </h3>
-          <p className="text-sm leading-5 text-slate-600 line-clamp-2 min-h-[2.65em]">
+          <p className="text-sm leading-5 text-slate-600 night:text-slate-300 line-clamp-2 min-h-[2.65em]">
             {project.hook}
           </p>
 
-          <span className="mt-2 inline-flex items-center gap-0.5 text-[13px] font-medium text-blue-700 transition-colors group-hover:text-blue-800">
+          <span className="mt-2 inline-flex items-center gap-0.5 text-[13px] font-medium text-blue-700 transition-colors group-hover:text-blue-800 night:text-blue-300 night:group-hover:text-blue-200">
             <span>Read more</span>
             <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </span>

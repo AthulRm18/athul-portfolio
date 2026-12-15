@@ -5,7 +5,6 @@ import {
   Volume2,
   VolumeX,
   Sun,
-  Sunset,
   Moon,
   ChevronDown,
   RotateCcw,
@@ -14,18 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useNatureTheme } from "./NatureThemeContext";
-import type { DayPhase } from "./skyAtmosphere";
 import CometDial from "@/components/ui/CometDial";
-
-function PhaseIcon({ phase }: { phase: DayPhase }) {
-  if (phase === "Dawn" || phase === "Golden Hour" || phase === "Dusk") {
-    return <Sunset className="w-3.5 h-3.5" />;
-  }
-  if (phase === "Night") {
-    return <Moon className="w-3.5 h-3.5" />;
-  }
-  return <Sun className="w-3.5 h-3.5" />;
-}
 
 export function NatureControls() {
   const {
@@ -36,6 +24,7 @@ export function NatureControls() {
     setManualHour,
     setTimeMode,
     resetToLive,
+    toggleDark,
     soundEnabled,
     toggleSound,
   } = useNatureTheme();
@@ -75,15 +64,25 @@ export function NatureControls() {
         )}
       </button>
 
-      {/* Time Dial Trigger Pill */}
+      {/* Dark / light: moves the whole page to night or back to day */}
+      <button
+        type="button"
+        onClick={toggleDark}
+        aria-label={isLightSky ? "Switch to dark mode" : "Switch to light mode"}
+        title={isLightSky ? "Dark mode" : "Light mode"}
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--sky-chip)] text-[var(--sky-fg)] backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)] cursor-pointer"
+      >
+        {isLightSky ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+      </button>
+
+      {/* Time Dial Trigger Pill: fixed width, so its changing text never pushes the buttons beside it */}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="Open sun and time controls"
-        className="flex h-8 items-center gap-1.5 rounded-full bg-[var(--sky-chip)] px-2.5 sm:px-3 text-[11px] sm:text-[12px] font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)] cursor-pointer"
+        className="flex h-8 w-[92px] sm:w-[160px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--sky-chip)] text-[11px] sm:text-[12px] font-medium text-[var(--sky-fg)] backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] transition-colors hover:bg-[var(--sky-card-hover)] cursor-pointer"
       >
-        <PhaseIcon phase={atmosphere.phase} />
         <span className="hidden sm:inline opacity-75">
           {timeMode === "auto" ? "Auto" : timeMode === "live" ? "Live" : "Custom"}
         </span>

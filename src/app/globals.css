@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* The home page in its night colours, also before React has loaded (see layout.tsx) */
+@custom-variant night (&:is(html[data-sky-start="night"] .sky-surface *, .sky-surface[data-dark] *));
 
 @theme {
   --color-bg: #000000;
@@ -391,6 +393,49 @@ html.lenis {
   --sky-input: rgba(255, 255, 255, 0.94);
   --sky-stripe: rgba(15, 23, 42, 0.06);
   color: #0f172a;
+}
+
+/* The plain parts around the sky: white by day, black after dark like the project pages */
+.sky-paper {
+  background: #ffffff;
+  transition: background-color 0.35s ease;
+}
+
+:is(html[data-sky-start="night"] .sky-surface, .sky-surface[data-dark]) {
+  .sky-paper {
+    background: #000000;
+  }
+  .middle-paper-theme {
+    --sky-fg: #f1f5fb;
+    --sky-fg-inverse: #000000;
+    --sky-muted: rgba(232, 238, 250, 0.78);
+    --sky-dim: rgba(232, 238, 250, 0.62);
+    --sky-card: rgba(255, 255, 255, 0.06);
+    --sky-card-hover: rgba(255, 255, 255, 0.15);
+    --sky-border: rgba(255, 255, 255, 0.1);
+    --sky-border-strong: rgba(255, 255, 255, 0.24);
+    --sky-chip: rgba(255, 255, 255, 0.09);
+    --sky-input: rgba(255, 255, 255, 0.08);
+    --sky-stripe: rgba(255, 255, 255, 0.08);
+    --logo-1: #6f95d6;
+    --logo-2: #8fb0e6;
+    --logo-3: #d0a3bd;
+    --logo-4: #f2a87c;
+    color: #f1f5fb;
+  }
+  /* Light lines on black look stronger than dark lines on white, so these are fainter */
+  .page-frame {
+    --frame-light: rgba(255, 255, 255, 0.1);
+  }
+  .frame-row {
+    border-top-color: rgba(255, 255, 255, 0.07);
+  }
+  .page-frame-rule {
+    background: rgba(255, 255, 255, 0.09);
+  }
+  .page-frame-dot {
+    background: #565c68;
+  }
 }
 
 /* Page frame: rails, rules and dots (see PageFrame.tsx).

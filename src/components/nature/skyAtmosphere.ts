@@ -298,6 +298,11 @@ export function getDayPhase(hour: number): DayPhase {
   return "Night";
 }
 
+/** True when the sky at this hour is dark enough for light text. */
+export function isDarkHour(hour: number): boolean {
+  return !computeSkyAtmosphere(hour).isDayTextDark;
+}
+
 export function formatHourFloat(hourFloat: number): string {
   const hNorm = ((hourFloat % 24) + 24) % 24;
   const totalMinutes = Math.round(hNorm * 60) % 1440;
