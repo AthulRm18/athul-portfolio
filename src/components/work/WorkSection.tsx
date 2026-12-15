@@ -35,7 +35,8 @@ function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const PIX = 4;
+    // On black over a bright screenshot, 4px dither steps read as stripes, so after dark the fade is smooth
+    const PIX = isDark ? 1 : 4;
     const [r, g, b] = isDark ? PAPER_NIGHT : PAPER_DAY;
     const draw = () => {
       const rect = canvas.getBoundingClientRect();
@@ -61,7 +62,9 @@ function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
           const raw = 1 - norm;
 
           let mixAmt = raw;
-          if (raw > 0.002 && raw < 0.998) {
+          if (isDark) {
+            mixAmt = raw * raw * (3 - 2 * raw);
+          } else if (raw > 0.002 && raw < 0.998) {
             const bayer = EDGE_BAYER[(py & 3) * 4 + (px & 3)];
             const smoothT = raw * raw * (3 - 2 * raw);
             const bayerBand = Math.max(0, Math.min(1, smoothT + (bayer - 0.5) * 0.28));

@@ -264,14 +264,16 @@ const DAY_TONES: ToneKeyframe[] = [
   tone(18.1, "#ffeedf", "#f8c4b2", "#9ba8de"),
   tone(19.0, "#ffe6d8", "#eeaaad", "#858bc8"),
 ];
+// Night is a deep twilight blue with clear steps between the shades, so the sky still glows
+// against the black page and the clouds stay readable. White text on the darkest one is 15:1.
 const NIGHT_TONES: ToneKeyframe[] = [
-  tone(0.0, "#111b36", "#17254a", "#20335f"),
-  tone(4.2, "#111b36", "#17254a", "#20335f"),
+  tone(0.0, "#0f2253", "#1d3b7c", "#3059a8"),
+  tone(4.2, "#0f2253", "#1d3b7c", "#3059a8"),
   tone(5.6, "#2c3265", "#474680", "#6f6299"),
   tone(18.6, "#33346b", "#524a86", "#80659c"),
   tone(19.4, "#2a2d5f", "#423f7a", "#675690"),
-  tone(20.8, "#111b36", "#17254a", "#20335f"),
-  tone(24.0, "#111b36", "#17254a", "#20335f"),
+  tone(20.8, "#0f2253", "#1d3b7c", "#3059a8"),
+  tone(24.0, "#0f2253", "#1d3b7c", "#3059a8"),
 ];
 
 function tonesAt(list: ToneKeyframe[], hour: number): SkyTones {

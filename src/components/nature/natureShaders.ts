@@ -453,7 +453,7 @@ export const skyFragmentShader = /* glsl */ `
     // After dark that end is clear sky: a few faint stars, well away from the text. The
     // offset per 64 cells keeps hash(), which repeats, from drawing the same stars again.
     if (uLightText && textPart > 0.99 && gap > 9.0 && hash(bayerCell + floor(bayerCell / 64.0) * 23.0) > 0.9983) {
-      pxSkyCol = mix(uToneText, vec3(0.92, 0.95, 1.0), 0.30);
+      pxSkyCol = mix(uToneText, vec3(0.92, 0.95, 1.0), 0.55);
     }
 
     // 4. Craggy Pixel Mountains + Pines + Grassy Banks + Boulders + Water
@@ -469,6 +469,9 @@ export const skyFragmentShader = /* glsl */ `
     vec3 mtnMid = mix(mtnDeep, mix(mix(uSkyMid, uToneOuter, 0.65), vec3(0.28, 0.42, 0.60), 0.55), 0.55);
     vec3 mtnLit = mix(mtnMid, mix(uSkyHorizon, vec3(0.45, 0.60, 0.79), 0.55), 0.58);
     vec3 mtnSnow = mix(mix(uCloudColor, activeBodyCol, 0.28), vec3(0.84, 0.89, 0.95), 0.42);
+    // Without the sun, snow, far hills and the moon's path sit back so the words lead
+    float nightAmt = 1.0 - uSunAlpha;
+    mtnSnow = mix(mtnSnow, mix(mtnLit, mtnSnow, 0.35), nightAmt * 0.75);
 
     if (footerOpacity > 0.01) {
       float localY = uv.y - horizonY;
@@ -504,6 +507,7 @@ export const skyFragmentShader = /* glsl */ `
           float tip = (1.0 - abs(tree - 0.5) * 2.0) * hash(vec2(floor(uv.x * 130.0), 4.2));
           if (localY < (0.004 + tip * 0.012) * landHScale) planeCol = mix(mix(uSilhouette, uGrassColor * 0.42, 0.50), airCol, 0.34);
         }
+        planeCol = mix(planeCol, mtnDeep, nightAmt * 0.38);
         finalCol = mix(finalCol, planeCol, footerOpacity);
       }
 
@@ -658,13 +662,14 @@ export const skyFragmentShader = /* glsl */ `
         }
 
         float activeAlpha = max(uSunAlpha, uMoonAlpha);
-        float glintWidth = mix(0.032, 0.105, seaDepth);
+        float glintWidth = mix(0.032, 0.105, seaDepth) * mix(1.0, 0.62, nightAmt);
         float glintWave = sin(seaDepth * 54.0 - uTime * 2.0) * 0.0030;
         float glintX = abs((waterUv.x + glintWave) - activeCelestialUv.x) / glintWidth;
         float glintNoise = noise(vec2(waterUv.x * aspect * 22.0 + uTime * 0.2, seaDepth * 52.0 - uTime * 1.4));
         float glintDither = exp(-glintX * glintX * 2.0) * (0.35 + glintNoise * 0.68 + (1.0 - seaDepth) * 0.22 + hoverDither * 0.16);
         float glintMask = step(0.48, glintDither + (bayerVal - 0.5) * 0.26);
-        seaCol = mix(seaCol, activeBodyCol, clamp(glintMask * activeAlpha * (uSunAlpha > 0.5 ? 0.72 : 0.62), 0.0, 1.0));
+        vec3 glintCol = mix(activeBodyCol, uSeaShallow, nightAmt * 0.30);
+        seaCol = mix(seaCol, glintCol, clamp(glintMask * activeAlpha * (uSunAlpha > 0.5 ? 0.72 : 0.42), 0.0, 1.0));
 
         // Soft horizon mist reflection so the distant water edge melts seamlessly into the far shore
         float shoreMist = exp(-seaDepth * 30.0);

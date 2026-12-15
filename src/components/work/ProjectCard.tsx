@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useIsDark } from "@/components/nature/NatureThemeContext";
-import type { Project } from "@/lib/data/projects";
+import { recentProjects, type Project } from "@/lib/data/projects";
 
 interface ProjectCardProps {
   project: Project;
@@ -25,52 +25,28 @@ interface CardTheme {
   glowRgb: [number, number, number];
 }
 
-const CARD_THEMES: Record<string, CardTheme> = {
-  "search-reranker": {
-    topRgb: [232, 246, 241],
-    bottomRgb: [208, 236, 226],
-    glowRgb: [152, 224, 198],
-  },
-  tessera: {
-    topRgb: [254, 247, 228],
-    bottomRgb: [248, 229, 184],
-    glowRgb: [252, 220, 150],
-  },
-  "surge-engine": {
-    topRgb: [242, 233, 251],
-    bottomRgb: [223, 206, 244],
-    glowRgb: [206, 174, 242],
-  },
-  harmonix: {
-    topRgb: [252, 237, 232],
-    bottomRgb: [244, 214, 204],
-    glowRgb: [246, 184, 158],
-  },
-};
+/**
+ * Each card is a different time of day, taken from the sky's own colours, so scrolling
+ * the carousel walks from dawn to dusk. Cards take them in order, by their place in the list.
+ */
+const DAY_THEMES: CardTheme[] = [
+  // Dawn
+  { topRgb: [255, 241, 232], bottomRgb: [249, 214, 206], glowRgb: [247, 182, 170] },
+  // Midday
+  { topRgb: [234, 245, 254], bottomRgb: [201, 228, 252], glowRgb: [147, 204, 251] },
+  // Golden hour
+  { topRgb: [255, 247, 230], bottomRgb: [252, 229, 176], glowRgb: [245, 194, 130] },
+  // Dusk
+  { topRgb: [238, 236, 251], bottomRgb: [212, 212, 242], glowRgb: [165, 172, 226] },
+];
 
-/** The same four hues after dark */
-const NIGHT_CARD_THEMES: Record<string, CardTheme> = {
-  "search-reranker": {
-    topRgb: [20, 44, 50],
-    bottomRgb: [26, 66, 66],
-    glowRgb: [58, 128, 114],
-  },
-  tessera: {
-    topRgb: [44, 38, 38],
-    bottomRgb: [78, 60, 38],
-    glowRgb: [150, 110, 56],
-  },
-  "surge-engine": {
-    topRgb: [34, 30, 62],
-    bottomRgb: [54, 42, 92],
-    glowRgb: [104, 78, 160],
-  },
-  harmonix: {
-    topRgb: [48, 32, 44],
-    bottomRgb: [82, 46, 50],
-    glowRgb: [156, 84, 72],
-  },
-};
+/** The same four times of day, after dark */
+const NIGHT_THEMES: CardTheme[] = [
+  { topRgb: [50, 28, 38], bottomRgb: [86, 44, 56], glowRgb: [164, 86, 98] },
+  { topRgb: [16, 32, 60], bottomRgb: [24, 52, 96], glowRgb: [58, 106, 178] },
+  { topRgb: [48, 34, 18], bottomRgb: [86, 58, 22], glowRgb: [172, 116, 40] },
+  { topRgb: [34, 30, 62], bottomRgb: [54, 42, 92], glowRgb: [104, 78, 160] },
+];
 
 function PixelCardBackdrop({ theme }: { theme: CardTheme }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -131,8 +107,9 @@ function PixelCardBackdrop({ theme }: { theme: CardTheme }) {
 }
 
 export function ProjectCard({ project, onCardClick }: ProjectCardProps) {
-  const themes = useIsDark() ? NIGHT_CARD_THEMES : CARD_THEMES;
-  const theme = themes[project.slug] ?? themes.tessera;
+  const themes = useIsDark() ? NIGHT_THEMES : DAY_THEMES;
+  const place = recentProjects.findIndex((p) => p.slug === project.slug);
+  const theme = themes[Math.max(0, place) % themes.length];
 
   return (
     <article data-wildlife-obstacle className="w-full select-none">
@@ -154,7 +131,7 @@ export function ProjectCard({ project, onCardClick }: ProjectCardProps) {
                 fill
                 sizes="(min-width: 640px) 352px, 252px"
                 draggable={false}
-                className="object-cover object-top"
+                className="object-cover object-top transition-[filter] duration-300 night:brightness-[0.8]"
               />
             </div>
           )}

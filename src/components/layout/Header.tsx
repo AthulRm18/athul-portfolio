@@ -1,6 +1,11 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import Link from "next/link";
 import { NatureControls } from "@/components/nature/NatureControls";
 import { FrameRails, FrameRule } from "@/components/layout/PageFrame";
@@ -48,7 +53,9 @@ function logoColor(x: number, y: number) {
 }
 
 const LOGO_CELLS = LOGO_ROWS.flatMap((row, y) =>
-  [...row].flatMap((cell, x) => (cell === "#" ? [{ x, y, fill: logoColor(x, y) }] : []))
+  [...row].flatMap((cell, x) =>
+    cell === "#" ? [{ x, y, fill: logoColor(x, y) }] : [],
+  ),
 );
 
 function BrandSignatureLogo() {
@@ -75,7 +82,11 @@ function BrandSignatureLogo() {
           transition={
             prefersReduced
               ? { duration: 0 }
-              : { duration: 0.05, delay: 0.05 + x * 0.025 + y * 0.01, ease: "linear" }
+              : {
+                  duration: 0.05,
+                  delay: 0.05 + x * 0.025 + y * 0.01,
+                  ease: "linear",
+                }
           }
         />
       ))}
@@ -111,42 +122,44 @@ export function Header({ nature = false }: { nature?: boolean }) {
             nature ? " h-[var(--frame-header)]" : ""
           }`}
         >
-          <Link
-            href="/"
-            aria-label="Athul R Mohan — Home"
-            className="flex items-center shrink-0 hover:opacity-80 transition-opacity"
-          >
-            {nature ? (
-              <BrandSignatureLogo />
-            ) : (
-              <span className="text-sm font-medium text-fg hover:text-accent transition-colors shrink-0">
-                Athul R Mohan
-              </span>
-            )}
-          </Link>
+          <div className="flex items-center gap-8 lg:gap-10">
+            <Link
+              href="/"
+              aria-label="Athul R Mohan — Home"
+              className="flex items-center shrink-0 hover:opacity-80 transition-opacity"
+            >
+              {nature ? (
+                <BrandSignatureLogo />
+              ) : (
+                <span className="text-sm font-medium text-fg hover:text-accent transition-colors shrink-0">
+                  Athul R Mohan
+                </span>
+              )}
+            </Link>
 
-          <nav
-            className={
-              nature
-                ? "hidden sm:flex items-center gap-8 text-[13px] text-[var(--sky-muted)] lg:absolute lg:left-1/2 lg:-translate-x-1/2"
-                : "hidden sm:flex items-center gap-8 text-[13px] text-muted"
-            }
-            aria-label="Primary"
-          >
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={
-                  nature
-                    ? "link-underline hover:text-[var(--sky-fg)] transition-colors duration-300"
-                    : "link-underline hover:text-fg transition-colors duration-300"
-                }
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+            <nav
+              className={
+                nature
+                  ? "hidden sm:flex items-center gap-8 text-[13px] text-[var(--sky-muted)]"
+                  : "hidden sm:flex items-center gap-8 text-[13px] text-muted"
+              }
+              aria-label="Primary"
+            >
+              {navItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={
+                    nature
+                      ? "link-underline hover:text-[var(--sky-fg)] transition-colors duration-300"
+                      : "link-underline hover:text-fg transition-colors duration-300"
+                  }
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {nature && <NatureControls />}
