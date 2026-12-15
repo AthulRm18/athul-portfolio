@@ -6,10 +6,27 @@ import { PageTransition } from "@/components/layout/PageTransition";
 import { FrameRails, FrameRule } from "@/components/layout/PageFrame";
 import { NatureShell } from "@/components/nature/NatureShell";
 import { PondFooter } from "@/components/nature/PondFooter";
+import { site } from "@/lib/data/site";
+
+/** Tells search engines and AI agents who this site belongs to */
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  url: site.url,
+  description: site.about,
+  sameAs: [site.github, site.linkedin],
+};
 
 export default function HomePage() {
   return (
     <PageTransition>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(person).replace(/</g, "\\u003c"),
+        }}
+      />
       <NatureShell>
         <FrameRails />
         <main className="pt-[var(--frame-header)]">
