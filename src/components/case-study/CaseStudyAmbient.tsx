@@ -18,7 +18,7 @@ export function CaseStudyAmbient({ category }: Props) {
   return (
     <motion.div
       style={{ opacity }}
-      className="absolute top-[20rem] right-[-5%] lg:right-[2%] pointer-events-none select-none z-[-1] flex items-center justify-end will-change-[opacity]"
+      className="absolute top-[20rem] right-0 lg:right-[2%] pointer-events-none select-none z-[-1] hidden md:flex items-center justify-end will-change-[opacity]"
       aria-hidden
     >
       <div className="scale-[2] md:scale-[3] origin-right opacity-50">

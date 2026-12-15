@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { projects } from "@/lib/data/projects";
+import { recentProjects } from "@/lib/data/projects";
 import { ProjectCard } from "@/components/work/ProjectCard";
 import FadeContent from "@/components/ui/FadeContent";
 
@@ -85,20 +85,22 @@ function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
       ref={canvasRef}
       aria-hidden="true"
       className={`pointer-events-none absolute top-0 bottom-0 z-20 h-full ${
-        side === "left" ? "left-0 w-6 sm:w-9" : "right-0 w-16 sm:w-28"
+        side === "left" ? "left-0 w-6 sm:w-9" : "right-0 w-6 sm:w-20"
       }`}
       style={{ imageRendering: "pixelated" }}
     />
   );
 }
 
+/** How close to the centre (in card steps) a card must be for its screenshot to rise */
+const RAISE_REACH = 0.36;
+
 export function WorkSection() {
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
-  const [cardWidth, setCardWidth] = useState(266);
-  const [gapPx, setGapPx] = useState(20);
-  const [carouselVisible, setCarouselVisible] = useState(true);
+  const [cardWidth, setCardWidth] = useState(400);
+  const [gapPx, setGapPx] = useState(24);
 
   const autoXRef = useRef(0);
   const nudgeTargetRef = useRef(0);
@@ -108,25 +110,32 @@ export function WorkSection() {
   const dragStartXRef = useRef(0);
   const dragMovedRef = useRef(false);
   const prevPointerXRef = useRef(0);
-  const stepPxRef = useRef(286);
-  const cycleWRef = useRef(projects.length * 286);
+  const stepPxRef = useRef(424);
+  const cycleWRef = useRef(recentProjects.length * 424);
+  const viewportWRef = useRef(0);
+  const hoveredRef = useRef(-1);
 
-  // Two cycles seamlessly cover max-w-4xl with 33% fewer active DOM SVG nodes
+  // One cycle more than the viewport shows, so the loop never runs out of cards
+  const [cycles, setCycles] = useState(2);
   const repeatedProjects = useMemo(
-    () => [...projects, ...projects],
-    []
+    () => Array.from({ length: cycles }, () => recentProjects).flat(),
+    [cycles]
   );
 
   useEffect(() => {
     const syncLayout = () => {
       const mobile = window.innerWidth < 640;
-      const nextCardW = mobile ? 252 : 266;
-      const nextGap = mobile ? 16 : 20;
+      const desktop = window.innerWidth >= 1024;
+      const nextCardW = mobile ? 284 : desktop ? 400 : 340;
+      const nextGap = mobile ? 16 : desktop ? 24 : 20;
       setCardWidth(nextCardW);
       setGapPx(nextGap);
       const step = nextCardW + nextGap;
       stepPxRef.current = step;
-      cycleWRef.current = projects.length * step;
+      cycleWRef.current = recentProjects.length * step;
+      const viewportW = viewportRef.current?.clientWidth ?? 0;
+      viewportWRef.current = viewportW;
+      setCycles(Math.ceil(viewportW / cycleWRef.current) + 1);
     };
 
     syncLayout();
@@ -147,7 +156,6 @@ export function WorkSection() {
     const io = new IntersectionObserver(
       (entries) => {
         visible = entries[0]?.isIntersecting ?? true;
-        setCarouselVisible(visible);
       },
       { rootMargin: "150px" }
     );
@@ -155,6 +163,7 @@ export function WorkSection() {
 
     let rafId = 0;
     let prevNow = performance.now();
+    let raised: HTMLElement | null = null;
 
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
@@ -187,12 +196,26 @@ export function WorkSection() {
 
       const x = wrapNeg(autoXRef.current + nudgeCurrentRef.current, cycle);
       track.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+
+      // Raise the hovered card's screenshot, or the one passing the centre
+      const step = stepPxRef.current;
+      const centre = (viewportWRef.current / 2 - x) / step - 0.5;
+      const nearest = Math.round(centre);
+      let target = hoveredRef.current;
+      if (target < 0 && Math.abs(centre - nearest) < RAISE_REACH) target = nearest;
+      const next = (track.children[target] as HTMLElement | undefined) ?? null;
+      if (next !== raised) {
+        raised?.removeAttribute("data-raised");
+        next?.setAttribute("data-raised", "");
+        raised = next;
+      }
     };
 
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      raised?.removeAttribute("data-raised");
       io.disconnect();
     };
   }, []);
@@ -234,15 +257,15 @@ export function WorkSection() {
   return (
     <section
       id="work"
-      className="pt-12 pb-12 sm:pt-16 sm:pb-16 scroll-mt-24"
+      className="py-16 sm:py-24 scroll-mt-[var(--frame-header)]"
     >
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-7 sm:mb-8 flex items-end justify-between gap-4">
+      <div>
+        <div className="mb-10 sm:mb-12 flex items-end justify-between gap-4">
           <FadeContent
             duration={0.5}
             ease="power2.out"
             initialOpacity={0}
-            threshold={0.18}
+            threshold={0.06}
           >
             <div data-wildlife-obstacle className="w-fit">
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[var(--sky-fg)]">
@@ -309,12 +332,17 @@ export function WorkSection() {
               <div
                 key={`${project.id}-${idx}`}
                 className="shrink-0"
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") hoveredRef.current = idx;
+                }}
+                onPointerLeave={() => {
+                  hoveredRef.current = -1;
+                }}
                 style={{ width: `${cardWidth}px` }}
               >
                 <ProjectCard
                   project={project}
                   onCardClick={handleCardClick}
-                  play={carouselVisible}
                 />
               </div>
             ))}

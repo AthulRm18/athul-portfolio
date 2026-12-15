@@ -13,6 +13,13 @@ export interface RGB {
   b: number;
 }
 
+/** The three flat colours of the pixel sky, from behind the text outwards. */
+export interface SkyTones {
+  text: RGB;
+  middle: RGB;
+  outer: RGB;
+}
+
 export interface SkyAtmosphere {
   hourFloat: number;
   phase: DayPhase;
@@ -32,6 +39,7 @@ export interface SkyAtmosphere {
   sunGlow: RGB;
   cloudColor: RGB;
   cloudAlpha: number;
+  tones: SkyTones;
   seaDeep: RGB;
   seaShallow: RGB;
   silhouette: RGB;
@@ -82,7 +90,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function toCssRgb(c: RGB, alpha = 1): string {
+export function toCssRgb(c: RGB, alpha = 1): string {
   const r = Math.round(Math.max(0, Math.min(1, c.r)) * 255);
   const g = Math.round(Math.max(0, Math.min(1, c.g)) * 255);
   const b = Math.round(Math.max(0, Math.min(1, c.b)) * 255);
@@ -178,7 +186,7 @@ const KEYFRAMES: Keyframe[] = [
     hour: 18.2,
     skyTop: hex("#445882"),
     skyMid: hex("#bf7e60"),
-    skyHorizon: hex("#ebb071"),
+    skyHorizon: hex("#eeb59e"),
     sunColor: hex("#fce8a6"),
     sunGlow: hex("#f09454"),
     cloudColor: hex("#f7cfa2"),
@@ -192,7 +200,7 @@ const KEYFRAMES: Keyframe[] = [
     hour: 19.4,
     skyTop: hex("#232d4f"),
     skyMid: hex("#5b496b"),
-    skyHorizon: hex("#b56c5a"),
+    skyHorizon: hex("#94689a"),
     sunColor: hex("#f5996e"),
     sunGlow: hex("#cf6855"),
     cloudColor: hex("#b37871"),
@@ -231,6 +239,54 @@ const KEYFRAMES: Keyframe[] = [
     grassColor: hex("#1f3d37"),
   },
 ];
+
+interface ToneKeyframe extends SkyTones {
+  hour: number;
+}
+
+const tone = (hour: number, text: string, middle: string, outer: string): ToneKeyframe => ({
+  hour,
+  text: hex(text),
+  middle: hex(middle),
+  outer: hex(outer),
+});
+
+// Picked as sets of three neighbouring colours. By day the text sits on a bright cloud with
+// blue sky around it. After dark it is the other way round: the text sits on clear dark sky
+// and the lighter tones are the clouds around it.
+const DAY_TONES: ToneKeyframe[] = [
+  tone(5.4, "#fff0e6", "#f7cbc4", "#a5b3e4"),
+  tone(6.3, "#fff6ee", "#f3d2d8", "#94b4ec"),
+  tone(7.2, "#fffaf4", "#bcd8f8", "#7db2ee"),
+  tone(9.0, "#ffffff", "#93ccfb", "#4a9ff0"),
+  tone(15.5, "#ffffff", "#93ccfb", "#4a9ff0"),
+  tone(17.3, "#fff7ec", "#b4d0f3", "#739fdf"),
+  tone(18.1, "#ffeedf", "#f8c4b2", "#9ba8de"),
+  tone(19.0, "#ffe6d8", "#eeaaad", "#858bc8"),
+];
+const NIGHT_TONES: ToneKeyframe[] = [
+  tone(0.0, "#111b36", "#17254a", "#20335f"),
+  tone(4.2, "#111b36", "#17254a", "#20335f"),
+  tone(5.6, "#2c3265", "#474680", "#6f6299"),
+  tone(18.6, "#33346b", "#524a86", "#80659c"),
+  tone(19.4, "#2a2d5f", "#423f7a", "#675690"),
+  tone(20.8, "#111b36", "#17254a", "#20335f"),
+  tone(24.0, "#111b36", "#17254a", "#20335f"),
+];
+
+function tonesAt(list: ToneKeyframe[], hour: number): SkyTones {
+  const next = list.findIndex((k) => k.hour >= hour);
+  if (next === 0) return list[0];
+  if (next < 0) return list[list.length - 1];
+  const a = list[next - 1];
+  const b = list[next];
+  const t = (hour - a.hour) / (b.hour - a.hour);
+  return {
+    text: lerpRgb(a.text, b.text, t),
+    middle: lerpRgb(a.middle, b.middle, t),
+    outer: lerpRgb(a.outer, b.outer, t),
+  };
+}
 
 export function getDayPhase(hour: number): DayPhase {
   if (hour >= 5 && hour < 7) return "Dawn";
@@ -312,6 +368,7 @@ export function computeSkyAtmosphere(rawHour: number): SkyAtmosphere {
   const cssVars: Record<string, string> = isDayTextDark
     ? {
         "--sky-fg": "#090d16",
+        "--sky-fg-inverse": "#ffffff",
         "--sky-muted": "rgba(9, 13, 22, 0.88)",
         "--sky-dim": "rgba(9, 13, 22, 0.74)",
         "--sky-card": "rgba(255, 255, 255, 0.58)",
@@ -330,6 +387,7 @@ export function computeSkyAtmosphere(rawHour: number): SkyAtmosphere {
       }
     : {
         "--sky-fg": "#f8fafc",
+        "--sky-fg-inverse": "#0d1526",
         "--sky-muted": "rgba(248, 250, 252, 0.86)",
         "--sky-dim": "rgba(248, 250, 252, 0.70)",
         "--sky-card": toCssRgb(cardDarkBase, 0.58),
@@ -381,6 +439,7 @@ export function computeSkyAtmosphere(rawHour: number): SkyAtmosphere {
     sunGlow,
     cloudColor,
     cloudAlpha,
+    tones: tonesAt(isDayTextDark ? DAY_TONES : NIGHT_TONES, hourFloat),
     seaDeep,
     seaShallow,
     silhouette,
@@ -400,6 +459,14 @@ function smoothstepRange(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+let phoneQuery: MediaQueryList | null = null;
+
+function isPhoneLayout(): boolean {
+  if (typeof window === "undefined") return false;
+  phoneQuery ??= window.matchMedia("(max-width: 639px)");
+  return phoneQuery.matches;
+}
+
 /**
  * Measures how far the bottom sky footer (`[data-footer-sky]`) has entered the viewport,
  * locked 1-to-1 to DOM geometry so shader clouds & mountains always match footer content.
@@ -410,7 +477,10 @@ export function measureFooterProgress(): number {
   if (footerEl) {
     const rect = footerEl.getBoundingClientRect();
     const vh = Math.max(1, window.innerHeight);
-    const span = Math.max(vh * 0.65, rect.height);
+    // On phones the scene only finishes rising at the very end of the page
+    const span = isPhoneLayout()
+      ? document.documentElement.scrollHeight - window.scrollY - rect.top
+      : Math.max(vh * 0.65, rect.height);
     return clamp01((vh - rect.top) / span);
   }
   const maxScroll = Math.max(
@@ -424,8 +494,11 @@ export function measureFooterProgress(): number {
 export function computeFooterMetrics(footerProgress: number) {
   const footerReveal = clamp01(footerProgress);
   const footerOpacity = smoothstepRange(0.02, 0.24, footerReveal);
-  const vistaReveal = smoothstepRange(0.0, 0.88, footerReveal);
-  const horizonNormY = -0.34 + (0.34 - -0.34) * vistaReveal;
+  // On phones the scene scrolls along with the page. The words span the full width there, so
+  // a scene rising at its own pace would drag the trees across them.
+  const horizonNormY = isPhoneLayout()
+    ? 0.28 - 0.8 * (1 - footerReveal)
+    : -0.34 + (0.28 - -0.34) * smoothstepRange(0.0, 0.88, footerReveal);
   const contactReveal = smoothstepRange(0.24, 0.54, footerReveal);
   return { footerReveal, footerOpacity, horizonNormY, contactReveal };
 }

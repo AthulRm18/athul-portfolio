@@ -273,6 +273,11 @@
   }
 }
 
+/* Lenis animates the scroll itself; native smoothing on top would make it lag */
+html.lenis {
+  scroll-behavior: auto;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -388,6 +393,92 @@
   color: #0f172a;
 }
 
+/* Page frame: rails, rules and dots (see PageFrame.tsx).
+   The rails pair a dark and a light pixel so they read on white paper,
+   daytime sky and night sky alike. */
+:root {
+  --frame-header: 64px;
+  --frame-foot: 56px;
+  /* Fixed mobile tab bar */
+  --frame-nav: 53px;
+  /* Space outside the rails; must match getFrameRect() in frameMetrics.ts */
+  --frame-gutter: 8px;
+  /* Space between a rail and the content */
+  --frame-pad: 16px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --frame-header: 72px;
+    --frame-foot: 64px;
+    --frame-nav: 0px;
+    --frame-gutter: 24px;
+    --frame-pad: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --frame-gutter: max(10%, (100% - 90rem) / 2);
+    --frame-pad: 64px;
+  }
+}
+
+/* Rounded to whole pixels so the dithered art inside stays crisp. */
+.page-frame {
+  --frame-dark: rgba(15, 23, 42, 0.13);
+  --frame-light: rgba(255, 255, 255, 0.22);
+  left: var(--frame-gutter);
+  left: round(down, var(--frame-gutter), 1px);
+  right: var(--frame-gutter);
+  right: round(down, var(--frame-gutter), 1px);
+}
+
+/* Boats, dolphins and birds wait for the lake shader */
+.sky-surface:not([data-lake-ready]) .needs-lake {
+  visibility: hidden;
+}
+
+/* Content column inside the rails; one shared inset keeps every section aligned */
+.frame-column {
+  margin-inline: var(--frame-gutter);
+  margin-inline: round(down, var(--frame-gutter), 1px);
+  padding-inline: var(--frame-pad);
+}
+
+/* Plain list row whose divider runs from rail to rail */
+.frame-row {
+  margin-inline: calc(var(--frame-pad) * -1);
+  padding-inline: var(--frame-pad);
+  border-top: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.page-frame-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(90deg, var(--frame-dark) 50%, var(--frame-light) 50%);
+}
+
+.page-frame-rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: rgba(15, 23, 42, 0.1);
+}
+
+.page-frame-dot {
+  position: absolute;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #0f172a;
+}
+
 /* Crisp stepped 4-frame wingbeat animation for PixelBird (up -> mid -> down -> mid) */
 @keyframes bird-flap-up {
   0% {
@@ -472,4 +563,52 @@
 
 .section-cloud-drift-slow {
   animation: section-cloud-sway 26s ease-in-out infinite reverse;
+}
+
+/* Project screenshots rest cut off and rise while their slide is raised */
+.project-shot {
+  transform: translateY(27%);
+  transition: transform 1100ms cubic-bezier(0.45, 0, 0.15, 1);
+  will-change: transform;
+}
+
+[data-raised] .project-shot,
+a:focus-visible .project-shot {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-shot {
+    transition: none;
+  }
+}
+
+/* Entrances in plain CSS, so the text never waits for JavaScript */
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.page-fade-in {
+  animation: page-fade-in 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.hero-rise {
+  animation: hero-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Night colours until the sky knows the local time (set in layout.tsx) */
+html[data-sky-start="night"] .sky-surface {
+  --sky-fg: #f8fafc !important;
+  --sky-fg-inverse: #0d1526 !important;
+  --sky-muted: rgba(248, 250, 252, 0.86) !important;
+  --sky-chip: rgba(255, 255, 255, 0.11) !important;
+}
+html[data-sky-start="night"] .sky-backdrop {
+  background: #111b36 !important;
 }

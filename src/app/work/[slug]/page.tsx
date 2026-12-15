@@ -29,12 +29,12 @@ export default async function CaseStudyPage({ params }: PageProps) {
   if (!project) notFound();
 
   return (
-    <>
+    <div className="overflow-x-clip">
       <Header />
       <CaseStudyLayout project={project} />
       <div className="max-w-6xl mx-auto px-6 md:px-8 pb-24">
         <Footer />
       </div>
-    </>
+    </div>
   );
 }

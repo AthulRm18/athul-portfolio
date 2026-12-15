@@ -11,7 +11,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { animate, useMotionValue, useReducedMotion } from "motion/react";
+import { animate, useMotionValue, useReducedMotion } from "framer-motion";
 
 import "./CometDial.css";
 

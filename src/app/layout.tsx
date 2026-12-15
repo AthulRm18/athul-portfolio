@@ -3,6 +3,7 @@ import { Inter, Instrument_Serif, JetBrains_Mono, Geist, Caveat } from "next/fon
 import localFont from "next/font/local";
 import "./globals.css";
 import { cn } from "@/lib/utils";
+import { SmoothScroll } from "@/components/effects/SmoothScroll";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -61,6 +62,11 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// The page is prerendered with daytime colours. After dark this marks it before the first
+// paint, so night visitors never see a white flash. Hours match isDayTextDark.
+const NIGHT_START =
+  "(function(){var d=new Date(),h=d.getHours()+d.getMinutes()/60;if(h<5.64||h>=18.75)document.documentElement.dataset.skyStart='night'})()";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -69,9 +75,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={cn(inter.variable, instrumentSerif.variable, generalSans.variable, jetbrainsMono.variable, caveat.variable, "font-sans", geist.variable)}
     >
       <body className="min-h-screen">
+        <script dangerouslySetInnerHTML={{ __html: NIGHT_START }} />
+        <SmoothScroll />
         <div className="fixed inset-0 pointer-events-none z-0">
           <div
             className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] opacity-[0.04]"

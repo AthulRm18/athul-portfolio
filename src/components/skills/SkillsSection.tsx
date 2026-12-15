@@ -3,7 +3,6 @@
 import { motion } from "framer-motion";
 import { transition } from "@/lib/motion";
 import FadeContent from "@/components/ui/FadeContent";
-import { SectionSkyGlow } from "@/components/nature/SectionSkyGlow";
 import { TECH_ICONS } from "@/components/skills/techIcons";
 
 interface Skill {
@@ -90,56 +89,52 @@ export function SkillsSection() {
   return (
     <section
       id="skills"
-      className="pt-2 pb-12 sm:pt-4 sm:pb-16 md:pt-6 md:pb-20 scroll-mt-24"
+      className="pt-16 sm:pt-24 scroll-mt-[var(--frame-header)]"
     >
-      <div className="max-w-4xl mx-auto">
+      <div>
         <FadeContent
           duration={0.5}
           ease="power2.out"
           initialOpacity={0}
-          threshold={0.18}
+          threshold={0.06}
         >
-          <div data-wildlife-obstacle className="mb-7 sm:mb-9 w-fit">
+          <div data-wildlife-obstacle className="mb-10 sm:mb-14 w-fit">
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium tracking-[-0.02em] text-[var(--sky-fg)]">
               Technologies I work with
             </h2>
           </div>
         </FadeContent>
 
-        <div className="relative">
-          <SectionSkyGlow variant="afterglow" />
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ ...transition.medium, delay: 0.08 }}
-            data-wildlife-obstacle
-            className="relative z-10 w-full rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-900/[0.07] shadow-[0_12px_36px_rgba(15,23,42,0.08)] divide-y divide-slate-900/[0.06]"
-          >
-            {skillCategories.map((category) => (
-              <div
-                key={category.title}
-                className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5 px-5 sm:px-7 py-4 sm:py-5"
-              >
-                <span className="sm:w-44 shrink-0 font-sans text-sm font-medium text-[var(--sky-fg)]/85">
-                  {category.title}
-                </span>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ ...transition.medium, delay: 0.08 }}
+          data-wildlife-obstacle
+        >
+          {skillCategories.map((category) => (
+            <div
+              key={category.title}
+              className="frame-row grid gap-4 py-6 sm:py-8 md:grid-cols-[12rem_1fr] md:gap-8"
+            >
+              <h3 className="text-base font-medium leading-6 text-[var(--sky-fg)]">
+                {category.title}
+              </h3>
 
-                <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                  {category.skills.map((skill) => (
-                    <span
-                      key={skill.name}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-900/[0.08] bg-slate-900/[0.025] px-2.5 py-1 text-xs font-medium text-[var(--sky-fg)] transition-colors hover:bg-slate-900/[0.055]"
-                    >
-                      <BrandIcon id={skill.iconId} isLightSky={true} />
-                      <span>{skill.name}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </motion.div>
-        </div>
+              <ul className="flex flex-wrap gap-x-6 gap-y-3">
+                {category.skills.map((skill) => (
+                  <li
+                    key={skill.name}
+                    className="inline-flex items-center gap-2 text-sm leading-6 text-[var(--sky-muted)]"
+                  >
+                    <BrandIcon id={skill.iconId} isLightSky={true} />
+                    {skill.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </motion.div>
       </div>
     </section>
   );

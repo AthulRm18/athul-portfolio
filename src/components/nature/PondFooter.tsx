@@ -2,19 +2,21 @@
 
 import { site } from "@/lib/data/site";
 import { ContactSection } from "@/components/contact/ContactSection";
+import { FrameRule } from "@/components/layout/PageFrame";
 
 export function PondFooter() {
   return (
-    <footer
-      id="contact"
-      data-footer-sky
-      className="relative min-h-[88vh] sm:min-h-[90vh] flex flex-col justify-between pt-[8vh] sm:pt-[15vh] pb-16 sm:pb-5 scroll-mt-14"
-    >
-      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-[3vh] sm:pt-[7vh]">
+    <footer id="contact" className="scroll-mt-[var(--frame-header)]">
+      {/* Open window onto the fixed lake scene, bounded by the rails and rules */}
+      <div
+        data-footer-sky
+        className="frame-column min-h-[calc(62svh+24px)] pt-16 sm:min-h-[calc(62svh+80px)] sm:pt-[120px] pb-[calc(28svh-var(--frame-foot)-var(--frame-nav)+48px)]"
+      >
         <ContactSection />
       </div>
-      <div className="w-full px-5 sm:px-8 flex items-end justify-start pointer-events-none">
-        <div className="pointer-events-auto text-xs sm:text-[13px] font-sans font-medium text-white/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
+      <div className="middle-paper-theme bg-white pb-[var(--frame-nav)]">
+        <FrameRule />
+        <div className="frame-column flex h-[var(--frame-foot)] items-center text-[13px] text-[var(--sky-muted)]">
           © {new Date().getFullYear()} {site.name}
         </div>
       </div>

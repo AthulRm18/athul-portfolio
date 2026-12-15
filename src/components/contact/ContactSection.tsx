@@ -76,6 +76,7 @@ export function ContactSection() {
       <div className="max-w-xl mx-auto text-center">
         <div
           data-wildlife-obstacle
+          data-sky-text="footer"
           className="flex flex-col items-center transition-[opacity,transform,filter] duration-150 ease-out"
           style={{
             opacity: "var(--footer-contact-reveal, 1)",
@@ -85,17 +86,17 @@ export function ContactSection() {
               "blur(calc((1 - var(--footer-contact-reveal, 1)) * 6px))",
           }}
         >
-          <h2 className="text-3xl sm:text-[2.75rem] font-medium tracking-[-0.02em] text-[var(--sky-fg)] leading-tight">
+          <h2 data-sky-block className="text-3xl sm:text-[2.75rem] font-medium tracking-[-0.02em] text-[var(--sky-fg)] leading-tight">
             Get in touch
           </h2>
 
-          <p className="mt-3.5 max-w-md text-[14px] sm:text-[15px] text-[var(--sky-fg)]/90 sm:text-[var(--sky-muted)] leading-relaxed">
+          <p data-sky-block className="mt-3.5 max-w-md text-[14px] sm:text-[15px] text-[var(--sky-fg)]/90 sm:text-[var(--sky-muted)] leading-relaxed">
             Have a project, idea, or role in mind? I&apos;d love to hear from
             you. Tell me a little about it.
           </p>
 
           {/* Direct email link + copy action floating cleanly on sky */}
-          <div className="mt-4 inline-flex items-center gap-1.5 sm:gap-2 text-sm text-[var(--sky-fg)] rounded-full bg-[var(--sky-chip)] pl-3.5 pr-1.5 py-1 backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:shadow-none">
+          <div data-sky-block className="mt-4 inline-flex items-center gap-1.5 sm:gap-2 text-sm text-[var(--sky-fg)] rounded-full bg-[var(--sky-chip)] pl-3.5 pr-1.5 py-1 backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:shadow-none">
             <a
               href={gmailComposeUrl()}
               target="_blank"
@@ -120,11 +121,11 @@ export function ContactSection() {
           </div>
 
           {/* Floating pill CTAs matching open-sky minimalism */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+          <div data-sky-block className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={() => setComposerOpen((prev) => !prev)}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--sky-card)] px-5 py-2.5 text-sm font-medium text-[var(--sky-fg)] backdrop-blur-md transition-colors duration-150 hover:bg-[var(--sky-card-hover)] cursor-pointer shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--sky-fg)] px-5 py-2.5 text-sm font-medium text-[var(--sky-fg-inverse)] transition-opacity duration-150 hover:opacity-85 cursor-pointer"
             >
               <span>Let&apos;s connect</span>
               <Send className="w-3.5 h-3.5 opacity-80" />
@@ -223,6 +224,7 @@ export function ContactSection() {
                   Message
                 </label>
                 <textarea
+                  data-lenis-prevent
                   id="contact-message"
                   name="message"
                   required

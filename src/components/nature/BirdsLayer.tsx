@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getFrameRect } from "@/components/layout/frameMetrics";
 import { useNatureTheme } from "./NatureThemeContext";
 import {
   computeFooterMetrics,
@@ -223,7 +224,7 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
     syncMotion();
     mq.addEventListener("change", syncMotion);
 
-    const vw = window.innerWidth;
+    const vw = getFrameRect().width;
     const vh = window.innerHeight;
     const initial = Array.from({ length: safeCount }, (_, idx) =>
       createBird(idx, vw, vh, measureFooterProgress())
@@ -277,7 +278,7 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      mouseX = e.clientX;
+      mouseX = e.clientX - getFrameRect().left;
       mouseY = e.clientY;
       if (Math.hypot(mouseX - anchorX, mouseY - anchorY) > 8) {
         anchorX = mouseX;
@@ -305,6 +306,18 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
     document.addEventListener("mouseleave", handlePointerLeave);
     window.addEventListener("scroll", handleScroll, { passive: true });
 
+    // Positions are read again only after something moved, not on every frame
+    let moved = true;
+    let frameWidth = vw;
+    let footerProgress = 0;
+    const markMoved = () => {
+      moved = true;
+    };
+    window.addEventListener("scroll", markMoved, { passive: true });
+    window.addEventListener("resize", markMoved);
+    const pageHeight = new ResizeObserver(markMoved);
+    pageHeight.observe(document.body);
+
     let rafId = 0;
     let lastTime = performance.now();
     const startTime = lastTime;
@@ -316,9 +329,14 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
       const elapsedMs = now - startTime;
       const elapsedSec = elapsedMs / 1000;
 
-      const curW = window.innerWidth;
+      if (moved) {
+        moved = false;
+        frameWidth = getFrameRect().width;
+        footerProgress = measureFooterProgress();
+      }
+      const curW = frameWidth;
       const curH = window.innerHeight;
-      const scrollNorm = measureFooterProgress();
+      const scrollNorm = footerProgress;
       const { footerOpacity, minY, maxY } = computeHorizonBands(
         scrollNorm,
         curH
@@ -491,6 +509,9 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
       window.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("mouseleave", handlePointerLeave);
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("scroll", markMoved);
+      window.removeEventListener("resize", markMoved);
+      pageHeight.disconnect();
       mq.removeEventListener("change", syncMotion);
     };
   }, [safeCount, reducedMotion]);
@@ -500,7 +521,7 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-[4] pointer-events-none select-none overflow-hidden transition-opacity duration-300"
+      className="needs-lake page-frame fixed inset-y-0 z-[4] pointer-events-none select-none overflow-hidden transition-opacity duration-300"
       style={{ opacity: reducedMotion ? 1 : 0 }}
       aria-hidden="true"
     >
@@ -515,7 +536,7 @@ export function BirdsLayer({ count = 4 }: BirdsLayerProps) {
             }
           }}
           style={{
-            position: "fixed",
+            position: "absolute",
             left: 0,
             top: 0,
             pointerEvents: "none",

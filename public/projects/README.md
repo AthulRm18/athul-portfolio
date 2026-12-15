@@ -1,12 +1,6 @@
-# Project media
+# Project screenshots
 
-Add your demo files here so cards and project pages show real video/GIFs instead of the animated placeholder.
-
-| File | Project |
-|------|---------|
-| `cortex.mp4` | CorteX (optional `cortex-poster.jpg`) |
-| `search-reranker.gif` | Search Re-Ranker |
-| `surge-engine.mp4` | Surge Engine |
-| `hotel-booking.gif` | Hotel Cancellations |
-
-Paths are already wired in `src/lib/data/projects.ts`. Until files exist, each card uses a subtle CSS animation instead.
+One 1280x800 (16:10) WebP per project, named after its slug. The carousel cards
+show the top two thirds at rest and nearly the whole image when the card is raised, so keep
+the interesting part near the top. Paths are set under `media` in
+`src/lib/data/projects.ts`.

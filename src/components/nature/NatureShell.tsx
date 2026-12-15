@@ -1,11 +1,18 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import dynamic from "next/dynamic";
 import { NatureThemeProvider, useNatureTheme } from "./NatureThemeContext";
-import { NatureScene } from "./NatureScene";
 import { BirdsLayer } from "./BirdsLayer";
+import { toCssRgb } from "./skyAtmosphere";
 import { Header } from "@/components/layout/Header";
 import { MobileNav } from "@/components/layout/MobileNav";
+
+// The 3D library is the heaviest part of the site, so it loads after the text is on screen.
+// A flat sky in the same colour stands in until then.
+const NatureScene = dynamic(() => import("./NatureScene").then((m) => m.NatureScene), {
+  ssr: false,
+});
 
 function NatureSurface({ children }: { children: React.ReactNode }) {
   const { atmosphere } = useNatureTheme();
@@ -15,6 +22,12 @@ function NatureSurface({ children }: { children: React.ReactNode }) {
       style={atmosphere.cssVars as CSSProperties}
       className="sky-surface relative min-h-screen overflow-x-clip transition-colors duration-500"
     >
+      <div aria-hidden className="fixed inset-0 z-0 bg-white" />
+      <div
+        aria-hidden
+        className="sky-backdrop page-frame fixed inset-y-0 z-0"
+        style={{ background: toCssRgb(atmosphere.tones.text) }}
+      />
       <NatureScene />
       <BirdsLayer count={4} />
       <Header nature />

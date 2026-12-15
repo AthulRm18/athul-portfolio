@@ -1,15 +1,4 @@
-"use client";
-
-import { motion } from "framer-motion";
-
+/** Fades the page in with plain CSS, so it never waits for the scripts to load. */
 export function PageTransition({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className="page-fade-in">{children}</div>;
 }

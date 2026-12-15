@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { Project } from "@/lib/data/projects";
-import { ProjectMedia } from "@/components/work/ProjectMedia";
 
 interface ProjectCardProps {
   project: Project;
   onCardClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
-  play?: boolean;
 }
 
 const BAYER_4X4 = [
@@ -23,13 +22,6 @@ interface CardTheme {
   topRgb: [number, number, number];
   bottomRgb: [number, number, number];
   glowRgb: [number, number, number];
-  ink: string;
-  inkMuted: string;
-  inkDim: string;
-  border: string;
-  chip: string;
-  scrim: string;
-  accent: string;
 }
 
 const CARD_THEMES: Record<string, CardTheme> = {
@@ -37,53 +29,25 @@ const CARD_THEMES: Record<string, CardTheme> = {
     topRgb: [232, 246, 241],
     bottomRgb: [208, 236, 226],
     glowRgb: [152, 224, 198],
-    ink: "#0f2e25",
-    inkMuted: "rgba(15, 46, 37, 0.78)",
-    inkDim: "rgba(15, 46, 37, 0.56)",
-    border: "rgba(15, 46, 37, 0.14)",
-    chip: "rgba(255, 255, 255, 0.56)",
-    scrim: "linear-gradient(to top, rgba(138, 206, 182, 0.78) 0%, rgba(164, 220, 200, 0.30) 52%, transparent 100%)",
-    accent: "#1f9d74",
   },
-  cortex: {
-    topRgb: [232, 238, 252],
-    bottomRgb: [208, 220, 248],
-    glowRgb: [164, 186, 248],
-    ink: "#162044",
-    inkMuted: "rgba(22, 32, 68, 0.78)",
-    inkDim: "rgba(22, 32, 68, 0.56)",
-    border: "rgba(22, 32, 68, 0.14)",
-    chip: "rgba(255, 255, 255, 0.56)",
-    scrim: "linear-gradient(to top, rgba(150, 174, 238, 0.78) 0%, rgba(176, 194, 244, 0.30) 52%, transparent 100%)",
-    accent: "#4767e6",
+  tessera: {
+    topRgb: [254, 247, 228],
+    bottomRgb: [248, 229, 184],
+    glowRgb: [252, 220, 150],
   },
   "surge-engine": {
     topRgb: [242, 233, 251],
     bottomRgb: [223, 206, 244],
     glowRgb: [206, 174, 242],
-    ink: "#2b1944",
-    inkMuted: "rgba(43, 25, 68, 0.78)",
-    inkDim: "rgba(43, 25, 68, 0.56)",
-    border: "rgba(43, 25, 68, 0.14)",
-    chip: "rgba(255, 255, 255, 0.56)",
-    scrim: "linear-gradient(to top, rgba(176, 146, 220, 0.78) 0%, rgba(196, 172, 232, 0.30) 52%, transparent 100%)",
-    accent: "#8b5bd8",
   },
   harmonix: {
     topRgb: [252, 237, 232],
     bottomRgb: [244, 214, 204],
     glowRgb: [246, 184, 158],
-    ink: "#3b1812",
-    inkMuted: "rgba(59, 24, 18, 0.78)",
-    inkDim: "rgba(59, 24, 18, 0.56)",
-    border: "rgba(59, 24, 18, 0.14)",
-    chip: "rgba(255, 255, 255, 0.56)",
-    scrim: "linear-gradient(to top, rgba(226, 166, 146, 0.78) 0%, rgba(236, 188, 172, 0.30) 52%, transparent 100%)",
-    accent: "#e0603f",
   },
 };
 
-const DEFAULT_THEME: CardTheme = CARD_THEMES.cortex;
+const DEFAULT_THEME: CardTheme = CARD_THEMES.tessera;
 
 function PixelCardBackdrop({ theme }: { theme: CardTheme }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -143,23 +107,8 @@ function PixelCardBackdrop({ theme }: { theme: CardTheme }) {
   );
 }
 
-export function ProjectCard({ project, onCardClick, play = true }: ProjectCardProps) {
+export function ProjectCard({ project, onCardClick }: ProjectCardProps) {
   const theme = CARD_THEMES[project.slug] ?? DEFAULT_THEME;
-  const artVars = {
-    "--sky-fg": theme.ink,
-    "--sky-muted": theme.inkMuted,
-    "--sky-dim": theme.inkDim,
-    "--sky-border": theme.border,
-    "--sky-chip": theme.chip,
-    "--hairline-plate": "rgba(255, 255, 255, 0.72)",
-    "--hairline-hi": theme.ink,
-    "--hairline-edge": theme.inkMuted,
-    "--hairline-mid": theme.inkDim,
-    "--hairline-lo": theme.border,
-    "--hairline-stroke": "1.15",
-    "--art-accent": theme.accent,
-    "--art-alert": "#e5484d",
-  } as CSSProperties;
 
   return (
     <article data-wildlife-obstacle className="w-full select-none">
@@ -167,43 +116,31 @@ export function ProjectCard({ project, onCardClick, play = true }: ProjectCardPr
         href={`/work/${project.slug}`}
         onClick={onCardClick}
         draggable={false}
-        className="group flex flex-col focus-visible:outline-none"
+        className="group flex flex-col rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
       >
-        {/* Top soft pastel rounded artwork frame with subtle Bayer pixel shading */}
-        <div
-          style={artVars}
-          className="relative h-[248px] sm:h-[268px] w-full overflow-hidden rounded-2xl border border-slate-900/[0.06] shadow-[0_10px_28px_rgba(15,23,42,0.06)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:shadow-[0_16px_36px_rgba(15,23,42,0.10)]"
-        >
+        <div className="relative aspect-[400/236] w-full overflow-hidden rounded-3xl">
           <PixelCardBackdrop theme={theme} />
 
-          {/* Centered SaaS isometric Hairline visual clearing bottom title bar */}
-          <div className="relative h-full w-full pb-12">
-            <ProjectMedia
-              project={project}
-              pauseUntilHover
-              play={play}
-              className="h-full w-full"
-            />
-          </div>
-
-          {/* Smooth bottom-to-top darker tonal gradient + crisp dark title */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-28"
-            style={{ background: theme.scrim }}
-          />
-          <div className="absolute inset-x-0 bottom-0 px-4 pb-4">
-            <h3
-              className="text-lg font-medium leading-tight"
-              style={{ color: theme.ink }}
-            >
-              {project.title}
-            </h3>
-          </div>
+          {/* Cut off by the panel edge; .project-shot rises when its slide is raised */}
+          {project.media && (
+            <div className="project-shot absolute inset-x-[6%] top-[10%] aspect-[16/10] overflow-hidden rounded-[8px]">
+              <Image
+                src={project.media.src}
+                alt={project.media.alt}
+                fill
+                sizes="(min-width: 640px) 352px, 252px"
+                draggable={false}
+                className="object-cover object-top"
+              />
+            </div>
+          )}
         </div>
 
-        {/* Clean caption & inline link on white paper below artwork */}
-        <div className="pt-3.5 px-0.5">
+        {/* Caption on white paper below the panel */}
+        <div className="pt-4 px-0.5">
+          <h3 className="mb-1 text-base font-medium leading-6 text-slate-900">
+            {project.title}
+          </h3>
           <p className="text-sm leading-5 text-slate-600 line-clamp-2 min-h-[2.65em]">
             {project.hook}
           </p>

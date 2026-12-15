@@ -115,6 +115,11 @@ export function NatureThemeProvider({
 
   useEffect(() => {
     setHourFloat(getLocalHourFloat());
+    // The real colours are in place after this render; drop the night stand-in (layout.tsx)
+    const id = window.setTimeout(() => {
+      delete document.documentElement.dataset.skyStart;
+    }, 100);
+    return () => window.clearTimeout(id);
   }, []);
 
   useEffect(() => {

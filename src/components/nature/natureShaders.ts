@@ -6,7 +6,45 @@ export const skyVertexShader = /* glsl */ `
   }
 `;
 
+/** How many blocks of text (heading, paragraph, row of links) the sky can wrap around. */
+export const MAX_TEXT_BLOCKS = 6;
+
+/** Side of the tileable gradient lattice behind noise(). Must be a power of two. */
+export const NOISE_LATTICE = 64;
+
 /**
+ * Unit gradient vectors (x, y per cell) for the shader's noise(). Precomputing them
+ * replaces four hash + sin/cos evaluations per noise call, which made the shader take
+ * 10s+ to compile on Windows (ANGLE/D3D11).
+ */
+export function createNoiseGradients(): Float32Array {
+  const fract = (v: number) => v - Math.floor(v);
+  const out = new Float32Array(NOISE_LATTICE * NOISE_LATTICE * 2);
+  for (let y = 0; y < NOISE_LATTICE; y++) {
+    for (let x = 0; x < NOISE_LATTICE; x++) {
+      // Same arithmetic as hash2().x in the shader
+      let a = fract((x + 0.17) * 0.1031);
+      let b = fract((y + 0.17) * 0.1136);
+      let c = fract((x + 0.17) * 0.1378);
+      const d = a * (b + 0.31) + b * (c + 0.31) + c * (a + 0.31);
+      a += d;
+      b += d;
+      c += d;
+      [a, b, c] = [fract(a * b), fract(b * c), fract(c * a)];
+      const e = a * (c + 0.23) + b * (a + 0.23) + c * (b + 0.23);
+      const angle = fract((a + e) * (c + e)) * 6.2831853;
+      const i = (y * NOISE_LATTICE + x) * 2;
+      out[i] = Math.cos(angle);
+      out[i + 1] = Math.sin(angle);
+    }
+  }
+  return out;
+}
+
+/**
+ * Compiled twice: without LAKE it is only the sky and clouds (quick to compile, used by
+ * the hero); with LAKE defined it adds the whole footer vista.
+ *
  * Handcrafted Pixel-Art Alpine Lake Vista:
  * - Craggy Bayer-dithered pixel mountain peaks with alpine snow/rock ridges (subtle natural asymmetry)
  * - Lush organic wind-swaying pine trees with Bayer-dithered foliage & deep green forest backdrop
@@ -15,13 +53,18 @@ export const skyVertexShader = /* glsl */ `
  */
 export const skyFragmentShader = /* glsl */ `
   uniform float uTime;
-  uniform float uScroll;
   uniform float uFooterProgress;
+  uniform float uHorizonY;
   uniform vec2 uResolution;
-  uniform float uDpr;
   uniform vec2 uMouse;
   uniform float uMouseActive;
+  uniform bool uLightText; // white text at dusk and night needs dark clouds
+  uniform vec4 uTextBlocks[${MAX_TEXT_BLOCKS}]; // each block of text: centre, half size, in art cells
+  uniform highp sampler2D uNoiseGrad;
 
+  uniform vec3 uToneText; // the three flat colours of the sky
+  uniform vec3 uToneMiddle;
+  uniform vec3 uToneOuter;
   uniform vec3 uSkyTop;
   uniform vec3 uSkyMid;
   uniform vec3 uSkyHorizon;
@@ -55,8 +98,7 @@ export const skyFragmentShader = /* glsl */ `
   }
 
   vec2 gradDir(vec2 cell) {
-    float a = hash2(cell).x * 6.2831853;
-    return vec2(cos(a), sin(a));
+    return texelFetch(uNoiseGrad, ivec2(cell) & ${NOISE_LATTICE - 1}, 0).xy;
   }
 
   // Mediump-safe C2 quintic gradient noise normalized to [0, 1] centered at 0.5
@@ -110,35 +152,59 @@ export const skyFragmentShader = /* glsl */ `
     return m / 16.0;
   }
 
-  // Craggy alpine peak with organic rocky ridgeline + Bayer-dithered tonal facets
-  void evalCraggyPeak(
-    float x,
-    float px,
-    float ph,
-    float lw,
-    float rw,
-    float seed,
-    float lightDir,
-    float localY,
-    float bayerVal,
-    out float h,
-    out float shadeTone
-  ) {
-    float dist = x < px ? (px - x) / lw : (x - px) / rw;
-    float baseCone = max(0.0, 1.0 - dist);
-    shadeTone = 0.0;
-    if (baseCone <= 0.001) {
-      h = 0.0;
-      return;
-    }
+  // Flat tones, with a Bayer-dithered blend over the last part (band) of each step
+  float stepTone(float level, float band, float bayerVal) {
+    float tone = floor(level);
+    return tone + step(bayerVal + 0.03, (level - tone - 1.0 + band) / band);
+  }
 
+  vec3 vivid(vec3 c, float amount) {
+    return mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, amount);
+  }
+
+  // Three octaves only: bigger, rounder shapes than fbm(), and cheaper
+  float puffs(vec2 p) {
+    return noise(p) * 0.60 + noise(p * 2.1 + 5.3) * 0.27 + noise(p * 4.3 + 1.7) * 0.13;
+  }
+
+  // How far the open space around the text spreads: tighter in the footer, where the text
+  // is small and the mountains need their sky
+#ifdef LAKE
+  const float TEXT_REACH_X = 0.85;
+  const float TEXT_FALLOFF = 8.0;
+#else
+  const float TEXT_REACH_X = 0.55;
+  const float TEXT_FALLOFF = 17.0;
+#endif
+
+  // Distance in cells to the text, with the blocks melted together so the outline follows
+  // the long and short lines without corners
+  float textGap(vec2 p) {
+    float gap = 400.0;
+    for (int i = 0; i < ${MAX_TEXT_BLOCKS}; i++) {
+      vec4 b = uTextBlocks[i];
+      if (b.z <= 0.0) continue;
+      vec2 q = abs(p - b.xy) - b.zw;
+      q.x *= q.x > 0.0 ? TEXT_REACH_X : 1.0; // it reaches further sideways than up or down
+      float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+      float h = max(28.0 - abs(gap - d), 0.0) / 28.0;
+      gap = min(gap, d) - h * h * 7.0;
+    }
+    return gap;
+  }
+
+  // Ridgeline of one craggy peak. p: centre x, height, left width, right width
+  float craggyPeakHeight(float x, vec4 p, float seed) {
+    float dist = x < p.x ? (p.x - x) / p.z : (x - p.x) / p.w;
+    float baseCone = max(0.0, 1.0 - dist);
     float shoulder = sin(x * 26.0 + seed * 4.0) * 0.014
                    + (noise(vec2(x * 28.0 + seed, seed * 2.0)) - 0.5) * 0.042
                    + (noise(vec2(x * 64.0 + seed * 3.0, 1.7)) - 0.5) * 0.018;
-    h = max(0.0, ph * baseCone + shoulder * smoothstep(0.05, 0.35, baseCone));
+    return baseCone <= 0.001 ? 0.0 : max(0.0, p.y * baseCone + shoulder * smoothstep(0.05, 0.35, baseCone));
+  }
 
-    if (localY > h || h <= 0.001) return;
-
+  // Bayer-dithered tonal facets for the peak that covers this cell (0 deep .. 3 snow)
+  float craggyPeakShade(float x, float px, float ph, float h, float seed, float lightDir, float localY, float bayerVal) {
     float down = max(0.0, h - localY);
     float elevFrac = clamp(localY / max(0.001, ph), 0.0, 1.0);
 
@@ -161,10 +227,9 @@ export const skyFragmentShader = /* glsl */ `
     }
 
     float dithered = lum + (bayerVal - 0.5) * 0.22;
-    if (dithered > 0.78 && elevFrac > 0.36) shadeTone = 3.0;
-    else if (dithered > 0.54) shadeTone = 2.0;
-    else if (dithered > 0.31) shadeTone = 1.0;
-    else shadeTone = 0.0;
+    if (dithered > 0.78 && elevFrac > 0.36) return 3.0;
+    if (dithered > 0.54) return 2.0;
+    return dithered > 0.31 ? 1.0 : 0.0;
   }
 
   // Deep conifer grove silhouette tucked strictly behind left & right tree clusters
@@ -181,6 +246,33 @@ export const skyFragmentShader = /* glsl */ `
       ? max(0.0, 1.0 - abs(lx - 0.5) * 2.15) * (0.015 + rnd * 0.028) * hScale
       : 0.0;
     return base + spire;
+  }
+
+  // Triangle wave: 0 in the valleys, 1 on the crests
+  float tri(float x) {
+    return abs(fract(x) * 2.0 - 1.0);
+  }
+
+  // Two distant ranges closing the gap between the mountain groups (plane 0: farthest).
+  // Plain triangle waves on purpose: noise() here is inlined many times over and makes
+  // the shader take minutes to compile on Windows (ANGLE/D3D11).
+  float distRange(float x, float hScale, float plane) {
+    float gap = smoothstep(0.12, 0.34, x) * smoothstep(0.92, 0.68, x);
+    float wx = x + sin(x * 19.0 + plane * 2.0) * 0.012;
+    float ridge = tri(wx * mix(4.3, 3.1, plane) + mix(0.18, 0.62, plane)) * 0.56
+                + tri(wx * mix(10.7, 8.3, plane) + 0.31) * 0.28
+                + tri(wx * 27.0 + plane * 0.4) * 0.11
+                + tri(wx * 61.0) * 0.05;
+    return mix(0.040 + 0.066 * ridge, 0.014 + 0.050 * ridge, plane) * hScale * gap;
+  }
+
+  // Height of the craggy peaks only, for mirroring them in the lake
+  float peakMirrorHeight(float x, float hScale) {
+    float l1 = 1.0 - (x < 0.085 ? (0.085 - x) / 0.145 : (x - 0.085) / 0.175);
+    float l2 = 1.0 - (x < 0.215 ? (0.215 - x) / 0.130 : (x - 0.215) / 0.155);
+    float r1 = 1.0 - (x < 0.790 ? (0.790 - x) / 0.145 : (x - 0.790) / 0.135);
+    float r2 = 1.0 - (x < 0.915 ? (0.915 - x) / 0.165 : (x - 0.915) / 0.145);
+    return max(max(l1 * 0.285, l2 * 0.205), max(r1 * 0.178, r2 * 0.252)) * hScale;
   }
 
   // Rolling foreground grassy banks sloping gently into the lake
@@ -251,67 +343,23 @@ export const skyFragmentShader = /* glsl */ `
     }
   }
 
-  float bayerBlend(float val, float edgeLow, float edgeHigh, float bayerVal, float skyLum) {
-    float norm = clamp((val - edgeLow) / max(0.001, edgeHigh - edgeLow), 0.0, 1.0);
-    // Strict endpoints prevent stray Bayer dots leaking onto clean white paper or deep sky
-    if (norm <= 0.001) return 0.0;
-    if (norm >= 0.999) return 1.0;
-    float smoothT = smoothstep(0.0, 1.0, norm);
-    // Perceptual gamma compensation prevents dark night/dusk tones turning into gray stripes
-    float gammaPow = mix(1.0, 1.6, 1.0 - smoothstep(0.10, 0.45, skyLum));
-    float curved = pow(smoothT, gammaPow);
-    // Smoothly zero-tapered Bayer threshold strictly inside the curved transition window
-    float bayerMask = smoothstep(0.0, 1.0, clamp(curved + (bayerVal - 0.5) * 0.34, 0.0, 1.0));
-    return clamp(mix(curved, bayerMask, 0.58 * sin(norm * 3.14159)), 0.0, 1.0);
-  }
-
   void main() {
     float aspect = uResolution.x / max(uResolution.y, 1.0);
     float landHScale = clamp(aspect * 0.66, 0.72, 1.06);
 
     float footerReveal = clamp(uFooterProgress, 0.0, 1.0);
     float footerOpacity = smoothstep(0.02, 0.24, footerReveal);
-    float vistaReveal = smoothstep(0.0, 0.88, footerReveal);
 
     // Unified crisp 4px Bayer pixel grid matching mountains, pines & water
-    float pxStep = 4.0 * max(1.0, uDpr);
-    vec2 snappedCoord = floor(gl_FragCoord.xy / pxStep) * pxStep + pxStep * 0.5;
-    vec2 pxUv = snappedCoord / uResolution;
-    vec2 bayerCell = floor(gl_FragCoord.xy / pxStep);
+    // The canvas is rendered at one fragment per 4px art cell and scaled up by CSS,
+    // so every cell is computed once. uResolution is the frame size in cells.
+    vec2 bayerCell = floor(gl_FragCoord.xy);
+    vec2 pxUv = (bayerCell + 0.5) / uResolution;
     float bayerVal = bayer4x4(bayerCell);
 
-    float skyMidLum = dot(uSkyMid, vec3(0.2126, 0.7152, 0.0722));
-
-    // Organic flowing cloud contour at Hero bottom edge dissolving cleanly into crisp white
-    float heroCloudDrift = (noise(vec2(pxUv.x * 6.0 - uTime * 0.025, pxUv.y * 4.0)) - 0.5) * 0.045;
-    float heroCurve =
-        0.15
-      + heroCloudDrift
-      + (noise(vec2(pxUv.x * 4.5, 1.8)) - 0.5) * 0.095
-      + (noise(vec2(pxUv.x * 12.0, 5.4)) - 0.5) * 0.048
-      + (noise(vec2(pxUv.x * 28.0, 9.1)) - 0.5) * 0.020;
-    float heroEdge = heroCurve + uScroll * 3.8;
-    float heroContour = bayerBlend(pxUv.y, heroEdge - 0.085, heroEdge + 0.085, bayerVal, skyMidLum);
-    float heroPixelZone = (1.0 - smoothstep(0.08, 0.18, uScroll)) * heroContour;
-
-    // Footer top contour hugs directly at the DOM footer entrance so "Get in Touch" never sits on white
-    float sideLift = pow(abs(pxUv.x - 0.5) * 2.0, 1.45) * 0.05;
-    float footerCloudDrift = (noise(vec2(pxUv.x * 6.0 - uTime * 0.022, pxUv.y * 4.0 + 3.7)) - 0.5) * 0.04;
-    float footerCurve =
-        0.87
-      + footerCloudDrift
-      + (noise(vec2(pxUv.x * 4.5, 4.2)) - 0.5) * 0.075
-      + (noise(vec2(pxUv.x * 12.0 - uTime * 0.015, 8.7)) - 0.5) * 0.038
-      + (noise(vec2(pxUv.x * 28.0, 2.3)) - 0.5) * 0.016
-      + sideLift;
-    float footerEdge = mix(-0.04, footerCurve, footerReveal);
-    float footerContour = 1.0 - bayerBlend(pxUv.y, footerEdge - 0.085, footerEdge + 0.085, bayerVal, skyMidLum);
-    float footerPixelZone = smoothstep(0.01, 0.10, footerReveal) * footerContour;
-
-    float pixelZone = clamp(max(heroPixelZone, footerPixelZone), 0.0, 1.0);
     vec2 uv = pxUv;
 
-    float horizonY = mix(-0.34, 0.34, vistaReveal);
+    float horizonY = uHorizonY;
 
     vec2 sunUv = vec2(0.5 + uSunPos.x / max(0.75, aspect * 0.65), horizonY + uSunPos.y);
     vec2 moonUv = vec2(0.5 + uMoonPos.x / max(0.75, aspect * 0.65), horizonY + uMoonPos.y);
@@ -320,18 +368,47 @@ export const skyFragmentShader = /* glsl */ `
     vec3 activeBodyCol = isMoonPrimary ? uMoonColor : uSunColor;
     float lightDir = activeCelestialUv.x < 0.5 ? -1.0 : 1.0;
 
-    // 1. Sky Gradient: blank white (#ffffff) in smooth area -> Bayer pixel sky in pixelZone
-    float pxSkyY = clamp((pxUv.y - horizonY) / max(0.35, 1.0 - horizonY), 0.0, 1.0);
-    float skyQuant = clamp(floor(pxSkyY * 11.0 + bayerVal) / 11.0, 0.0, 1.0);
-    vec3 pxSkyCol = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.46, skyQuant));
-    pxSkyCol = mix(pxSkyCol, uSkyTop, smoothstep(0.40, 1.0, skyQuant));
+    // 1. One height map drives the whole sky: the tone behind the text, a middle
+    // tone and an outer tone, always in that order (see SkyTones).
+    // Each 4x4 block is a single flat tone or a single even pattern (one Bayer tile), so the
+    // picture stays clean. Blocks stay put while the noise moves through them.
+    const float blockCells = 4.0;
+    vec2 blockPos = (floor(bayerCell / blockCells) + 0.5) * blockCells;
+    vec2 blockUv = blockPos / uResolution;
+#ifdef LAKE
+    const float skyFloor = 0.28;
+#else
+    const float skyFloor = 0.0;
+#endif
+    float pxSkyY = clamp((blockUv.y - skyFloor) / (1.0 - skyFloor), 0.0, 1.0);
+
+    bool smallFrame = uResolution.x < 160.0;
+    vec2 cloudPos = blockPos * vec2(0.0095, 0.0190) * (smallFrame ? 1.5 : 1.0);
+    cloudPos += vec2(3.7 - uTime * 0.030, 1.9 + uTime * 0.004);
+    float body = puffs(cloudPos);
+
+    // The text presses the height map down, the further away the less
+    float gap = textGap(blockPos);
+    float press = exp(-max(gap - 4.0, 0.0) / (smallFrame ? 6.0 : TEXT_FALLOFF));
+    float height = 0.67 + (body - 0.50) * 2.4 - press * 0.66;
+    // Right next to the words the sky has to climb gradually, along an edge that waves and
+    // drifts with the clouds, so the safe margin never shows as a straight cut
+    float wave = noise(blockPos * vec2(0.050, 0.085) + vec2(3.0 - uTime * 0.12, 4.0));
+    float edge = gap - clamp((wave - 0.28) * 34.0, 0.0, 14.0);
+    height = min(height, 0.30 + (edge - 3.0) * 0.030);
+
+    float textPart = 1.0 - clamp(floor((height - 0.30) / 0.13 * 4.0) / 4.0, 0.0, 1.0);
+    float outerPart = clamp(floor((height - 0.62) / 0.13 * 4.0) / 4.0, 0.0, 1.0);
+
+    vec3 pxSkyCol = bayerVal < outerPart ? uToneOuter : uToneMiddle;
 
     // Warm horizon kiss near sunrise/sunset on pixel sky
     float horizonWarmAmt = (1.0 - smoothstep(0.05, 0.24, uSunPos.y)) * 0.26 * uSunAlpha;
     float horizonWarmQ = floor(exp(-pxSkyY * 6.5) * 8.0 + bayerVal) / 8.0;
     pxSkyCol = mix(pxSkyCol, mix(uSunGlow, uSunColor, 0.55), horizonWarmQ * horizonWarmAmt);
 
-    // 2. Bayer-Dithered Pixel Sun & Moon (inside pixel sky only)
+#ifdef LAKE
+    // 2. Bayer-Dithered Pixel Sun & Moon
     float sunDistPx = length(vec2((pxUv.x - sunUv.x) * aspect, pxUv.y - sunUv.y));
     float moonDistPx = length(vec2((pxUv.x - moonUv.x) * aspect, pxUv.y - moonUv.y));
     float aboveWater = step(horizonY, pxUv.y);
@@ -369,34 +446,27 @@ export const skyFragmentShader = /* glsl */ `
       }
     }
 
-    // 3. Pixel Bayer Clouds (blank white outside pixelZone with no smooth clouds)
-    float pxCloudFadeY = smoothstep(0.05, 0.34, pxSkyY);
-    vec2 cloudPxUv1 = vec2((pxUv.x - 0.5) * aspect * 0.72 - uTime * 0.019, pxSkyY * 1.65 + uScroll * 0.07);
-    vec2 cloudPxUv2 = vec2((pxUv.x - 0.5) * aspect * 0.48 - uTime * 0.011 + 4.2, pxSkyY * 1.28 - uScroll * 0.04);
-    float c1Px = fbm(cloudPxUv1 * 1.35);
-    float c2Px = fbm(cloudPxUv2 * 2.10);
-    float cloudPxRaw = c1Px * 0.68 + c2Px * 0.32;
-    float cloudPx = (floor(smoothstep(0.45, 0.66, cloudPxRaw) * 7.0 + bayerVal) / 7.0) * pxCloudFadeY;
+#endif
 
-    vec2 sunDir2D = normalize(vec2(activeCelestialUv.x - pxUv.x, max(0.14, activeCelestialUv.y - pxUv.y)));
-    float litSample = fbm((cloudPxUv1 + sunDir2D * 0.04) * 1.35);
-    float cloudLit = clamp(0.58 + (c1Px - litSample) * 5.2, 0.20, 1.0);
-    vec3 cloudShade = mix(uSkyMid * 0.90, uCloudColor, 0.42);
-    float celDist = length(vec2((pxUv.x - activeCelestialUv.x) * aspect, pxUv.y - activeCelestialUv.y));
-    vec3 litCloud = mix(uCloudColor, mix(vec3(1.0), activeBodyCol, 0.25), 0.36 + exp(-celDist * 3.8) * 0.32);
-    vec3 cloudCol = mix(cloudShade, litCloud, cloudLit);
-    pxSkyCol = mix(pxSkyCol, cloudCol, cloudPx * min(0.92, uCloudAlpha * 1.15));
-
-    // Always dissolve cleanly into pure crisp white (#ffffff) between Hero and Footer
-    vec3 skyCol = mix(vec3(1.0), pxSkyCol, pixelZone);
+    // 3. The text end of the same height map, over the sun and moon
+    if (bayerVal < textPart) pxSkyCol = uToneText;
+    // After dark that end is clear sky: a few faint stars, well away from the text. The
+    // offset per 64 cells keeps hash(), which repeats, from drawing the same stars again.
+    if (uLightText && textPart > 0.99 && gap > 9.0 && hash(bayerCell + floor(bayerCell / 64.0) * 23.0) > 0.9983) {
+      pxSkyCol = mix(uToneText, vec3(0.92, 0.95, 1.0), 0.30);
+    }
 
     // 4. Craggy Pixel Mountains + Pines + Grassy Banks + Boulders + Water
-    vec3 finalCol = skyCol;
+    vec3 finalCol = pxSkyCol;
+#ifdef LAKE
     float hBank = shoreBankHeight(uv.x, landHScale);
     float hForestBg = forestBackdropHeight(uv.x, landHScale);
 
     vec3 mtnDeep = mix(uSilhouette, mix(uSkyTop, vec3(0.11, 0.18, 0.31), 0.5), 0.58);
-    vec3 mtnMid = mix(mtnDeep, mix(uSkyMid, vec3(0.28, 0.42, 0.60), 0.55), 0.55);
+    // Distance takes on the colour of the sky that is showing, so far hills stay cool and pale
+    vec3 hazeCol = mix(uSkyHorizon, uToneMiddle, 0.75);
+    vec3 airCol = mix(hazeCol, uToneOuter, 0.60);
+    vec3 mtnMid = mix(mtnDeep, mix(mix(uSkyMid, uToneOuter, 0.65), vec3(0.28, 0.42, 0.60), 0.55), 0.55);
     vec3 mtnLit = mix(mtnMid, mix(uSkyHorizon, vec3(0.45, 0.60, 0.79), 0.55), 0.58);
     vec3 mtnSnow = mix(mix(uCloudColor, activeBodyCol, 0.28), vec3(0.84, 0.89, 0.95), 0.42);
 
@@ -409,36 +479,73 @@ export const skyFragmentShader = /* glsl */ `
         (0.036 + 0.022 * sin(uv.x * 6.5 + 0.5) + (noise(vec2(uv.x * 16.0, 2.4)) - 0.5) * 0.020)
         * landHScale
       );
-      vec3 farValleyBase = mix(uSkyHorizon, mix(uSkyMid, mtnLit, 0.48), 0.34);
-      farValleyBase = mix(farValleyBase, mix(uSunGlow, uSunColor, 0.45), 0.14 * uSunAlpha);
+      vec3 farValleyBase = mix(hazeCol, mix(airCol, mtnLit, 0.48), 0.34);
+      farValleyBase = mix(farValleyBase, mix(uSunGlow, uSunColor, 0.45), 0.05 * uSunAlpha);
       if (uv.y >= horizonY && localY <= farH) {
         float ridgeShade = smoothstep(0.0, max(0.008, farH), localY);
-        vec3 valleyMistCol = mix(uSkyHorizon, farValleyBase, ridgeShade * 0.72 + 0.22);
+        vec3 valleyMistCol = mix(hazeCol, farValleyBase, ridgeShade * 0.72 + 0.22);
         finalCol = mix(finalCol, valleyMistCol, footerOpacity);
       }
 
-      float pH1, pS1, pH2, pS2, pH3, pS3, pH4, pS4;
-      evalCraggyPeak(uv.x, 0.085, 0.285 * landHScale, 0.145, 0.175, 1.3, lightDir, localY, bayerVal, pH1, pS1);
-      evalCraggyPeak(uv.x, 0.215, 0.205 * landHScale, 0.130, 0.155, 2.7, lightDir, localY, bayerVal, pH2, pS2);
-      evalCraggyPeak(uv.x, 0.790, 0.178 * landHScale, 0.145, 0.135, 4.1, lightDir, localY, bayerVal, pH3, pS3);
-      evalCraggyPeak(uv.x, 0.915, 0.252 * landHScale, 0.165, 0.145, 5.9, lightDir, localY, bayerVal, pH4, pS4);
+      // Aerial perspective: each plane closer to the viewer is darker and bluer
+      for (int i = 0; i < 2; i++) {
+        float plane = float(i);
+        float dH = distRange(uv.x - plane * 0.002, landHScale, plane);
+        if (uv.y < horizonY || dH < 0.002 || localY > dH) continue;
+        vec3 planeCol = mix(mtnMid, airCol, plane < 0.5 ? 0.66 : 0.36);
+        float haze = 1.0 - localY / dH;
+        float hazeQ = floor(clamp(haze * haze * (plane < 0.5 ? 0.75 : 0.60), 0.0, 1.0) * 6.0 + bayerVal) / 6.0;
+        planeCol = mix(planeCol, hazeCol, hazeQ * 0.55);
+        // Sunlit crest on slopes that face the light
+        float slope = distRange(uv.x + 0.006, landHScale, plane) - distRange(uv.x - 0.006, landHScale, plane);
+        if (uSunAlpha > 0.5 && dH - localY < 0.007 && slope * lightDir < -0.0008) planeCol = mix(planeCol, mix(mtnLit, activeBodyCol, 0.35), 0.42);
+        if (plane > 0.5) {
+          float tree = fract(uv.x * 130.0);
+          float tip = (1.0 - abs(tree - 0.5) * 2.0) * hash(vec2(floor(uv.x * 130.0), 4.2));
+          if (localY < (0.004 + tip * 0.012) * landHScale) planeCol = mix(mix(uSilhouette, uGrassColor * 0.42, 0.50), airCol, 0.34);
+        }
+        finalCol = mix(finalCol, planeCol, footerOpacity);
+      }
+
+      vec4 pk1 = vec4(0.085, 0.285 * landHScale, 0.145, 0.175);
+      vec4 pk2 = vec4(0.215, 0.205 * landHScale, 0.130, 0.155);
+      vec4 pk3 = vec4(0.790, 0.178 * landHScale, 0.145, 0.135);
+      vec4 pk4 = vec4(0.915, 0.252 * landHScale, 0.165, 0.145);
+      float pH1 = craggyPeakHeight(uv.x, pk1, 1.3);
+      float pH2 = craggyPeakHeight(uv.x, pk2, 2.7);
+      float pH3 = craggyPeakHeight(uv.x, pk3, 4.1);
+      float pH4 = craggyPeakHeight(uv.x, pk4, 5.9);
 
       float maxMtnH = max(max(pH1, pH2), max(pH3, pH4));
 
       if (uv.y >= horizonY && localY <= maxMtnH && maxMtnH > 0.001) {
-        float chosenShade = 0.0;
-        if (localY <= pH2 && pH2 > 0.0) chosenShade = pS2;
-        else if (localY <= pH1 && pH1 > 0.0) chosenShade = pS1;
-        else if (localY <= pH3 && pH3 > 0.0) chosenShade = pS3;
-        else if (localY <= pH4 && pH4 > 0.0) chosenShade = pS4;
+        // Pick the frontmost peak first, then shade only that one
+        vec4 pk = pk4;
+        float pkH = pH4;
+        float pkSeed = 5.9;
+        bool frontPeak = false;
+        if (localY <= pH2 && pH2 > 0.0) { pk = pk2; pkH = pH2; pkSeed = 2.7; frontPeak = true; }
+        else if (localY <= pH1 && pH1 > 0.0) { pk = pk1; pkH = pH1; pkSeed = 1.3; }
+        else if (localY <= pH3 && pH3 > 0.0) { pk = pk3; pkH = pH3; pkSeed = 4.1; frontPeak = true; }
+        float chosenShade = craggyPeakShade(uv.x, pk.x, pk.y, pkH, pkSeed, lightDir, localY, bayerVal);
 
         vec3 mtnCol = chosenShade > 2.5 ? mtnSnow
                     : chosenShade > 1.5 ? mtnLit
                     : chosenShade > 0.5 ? mtnMid
                     : mtnDeep;
         float valleyMist = exp(-localY * 18.0) * 0.24;
-        mtnCol = mix(mtnCol, mix(uSkyHorizon, mtnLit, 0.55), valleyMist);
+        mtnCol = mix(mtnCol, mix(hazeCol, mtnLit, 0.55), valleyMist);
+        if (!frontPeak) mtnCol = mix(mtnCol, airCol, 0.26);
         finalCol = mix(finalCol, mtnCol, footerOpacity);
+      }
+
+      // Low mist drifting between the mountains and the near shore
+      if (uv.y >= horizonY && localY < 0.11) {
+        float mistN = fbm(vec2(uv.x * aspect * 2.6 - uTime * 0.016, localY * 16.0 + 3.0));
+        float mistBand = smoothstep(0.0, 0.018, localY) * (1.0 - smoothstep(0.030, 0.105, localY));
+        float mistAmt = floor(clamp(smoothstep(0.34, 0.68, mistN) * mistBand, 0.0, 1.0) * 5.0 + bayerVal) / 5.0;
+        vec3 mistCol = mix(hazeCol, uToneText, 0.40);
+        finalCol = mix(finalCol, mistCol, mistAmt * 0.46 * footerOpacity);
       }
 
       if (uv.y >= horizonY && localY <= hForestBg && hForestBg > 0.001) {
@@ -448,14 +555,22 @@ export const skyFragmentShader = /* glsl */ `
 
       bool pineHit = false;
       float pineShade = 0.0;
-      sampleOrganicPine(uv, horizonY, shoreBankHeight(0.036, landHScale), 0.036, 0.044, 0.245 * landHScale, 1.1, uTime, lightDir, bayerVal, pineHit, pineShade);
-      sampleOrganicPine(uv, horizonY, shoreBankHeight(0.108, landHScale), 0.108, 0.035, 0.165 * landHScale, 2.3, uTime, lightDir, bayerVal, pineHit, pineShade);
-      sampleOrganicPine(uv, horizonY, shoreBankHeight(0.180, landHScale), 0.180, 0.029, 0.125 * landHScale, 3.7, uTime, lightDir, bayerVal, pineHit, pineShade);
-      sampleOrganicPine(uv, horizonY, shoreBankHeight(0.252, landHScale), 0.252, 0.022, 0.082 * landHScale, 4.9, uTime, lightDir, bayerVal, pineHit, pineShade);
-
-      sampleOrganicPine(uv, horizonY, shoreBankHeight(0.768, landHScale), 0.768, 0.023, 0.090 * landHScale, 5.4, uTime, lightDir, bayerVal, pineHit, pineShade);
-      sampleOrganicPine(uv, horizonY, shoreBankHeight(0.855, landHScale), 0.855, 0.036, 0.178 * landHScale, 6.2, uTime, lightDir, bayerVal, pineHit, pineShade);
-      sampleOrganicPine(uv, horizonY, shoreBankHeight(0.952, landHScale), 0.952, 0.042, 0.215 * landHScale, 8.8, uTime, lightDir, bayerVal, pineHit, pineShade);
+      // Seven pines in two passes: trees within a pass never overlap, so each cell only
+      // has to test the one nearest to it. t: centre x, half width, height, seed
+      for (int i = 0; i < 2; i++) {
+        vec4 t;
+        if (i == 0) {
+          t = uv.x < 0.115 ? vec4(0.036, 0.044, 0.245, 1.1)
+            : uv.x < 0.470 ? vec4(0.180, 0.029, 0.125, 3.7)
+            : uv.x < 0.850 ? vec4(0.768, 0.023, 0.090, 5.4)
+            : vec4(0.952, 0.042, 0.215, 8.8);
+        } else {
+          t = uv.x < 0.190 ? vec4(0.108, 0.035, 0.165, 2.3)
+            : uv.x < 0.550 ? vec4(0.252, 0.022, 0.082, 4.9)
+            : vec4(0.855, 0.036, 0.178, 6.2);
+        }
+        sampleOrganicPine(uv, horizonY, shoreBankHeight(t.x, landHScale), t.x, t.y, t.z * landHScale, t.w, uTime, lightDir, bayerVal, pineHit, pineShade);
+      }
 
       if (pineHit) {
         vec3 barkCol = mix(uSilhouette, vec3(0.32, 0.20, 0.14), 0.55);
@@ -506,16 +621,31 @@ export const skyFragmentShader = /* glsl */ `
           hoverDither = wakeStrength;
         }
 
-        float ditherDepth = clamp(seaDepth + (bayerVal - 0.5) * 0.14 - hoverDither * 0.25, 0.0, 1.0);
-        vec3 seaCol = mix(uSeaShallow, uSeaDeep, smoothstep(0.0, 0.85, ditherDepth));
+        float bandWobble = (noise(vec2(blockUv.x * aspect * 2.2, blockUv.y * 9.0 + 2.0)) - 0.5) * 0.34;
+        float waterLevel = clamp(sqrt(seaDepth) + bandWobble - hoverDither * 0.25, 0.0, 0.999) * 4.0;
+        float waterTone = min(stepTone(waterLevel, 0.45, bayerVal), 3.0) / 3.0;
+        vec3 seaCol = vivid(mix(uSeaShallow, uSeaDeep, waterTone), 1.25);
 
-        float w1 = noise(vec2(waterUv.x * aspect * 12.0 + uTime * 0.26, seaDepth * 42.0 - uTime * 0.7));
-        float w2 = noise(vec2(waterUv.x * aspect * 22.0 - uTime * 0.18, seaDepth * 62.0 - uTime * 0.95));
+        // Ripples are tight and flat near the far shore, broad and open near the viewer
+        float rowDepth = pow(seaDepth, 0.62);
+        float waveX = mix(1.55, 0.55, rowDepth);
+        float w1 = noise(vec2((waterUv.x - 0.5) * aspect * waveX * 12.0 + uTime * 0.26, rowDepth * 40.0 - uTime * 0.55));
+        float w2 = noise(vec2((waterUv.x - 0.5) * aspect * waveX * 22.0 - uTime * 0.18, rowDepth * 60.0 - uTime * 0.75));
         float waveSignal = w1 * 0.65 + w2 * 0.35 + (bayerVal - 0.5) * 0.16 + hoverDither * 0.28;
         float waveBand = step(0.56, waveSignal);
         seaCol = mix(seaCol, mix(uSeaShallow, uSunGlow, 0.22), waveBand * (0.22 - seaDepth * 0.10 + hoverDither * 0.18));
 
-        float edgeLand = max(hBank * 1.6, hForestBg * 0.85);
+        // Mountains mirrored in the lake, broken up by the ripples
+        float mirrorY = horizonY - waterUv.y;
+        float mirrorX = waterUv.x + (w1 - 0.5) * 0.022 * (0.3 + seaDepth) + sin(mirrorY * 120.0 - uTime * 1.3) * 0.0022;
+        float mirrorH = max(peakMirrorHeight(mirrorX, landHScale), distRange(mirrorX, landHScale, 0.0)) * 0.92;
+        if (mirrorY < mirrorH) {
+          float mirrorAmt = (1.0 - mirrorY / mirrorH * 0.55) * (waveBand > 0.5 ? 0.26 : 0.62);
+          vec3 mirrorCol = mix(mix(mtnDeep, mtnMid, 0.25), uSeaDeep, 0.22);
+          seaCol = mix(seaCol, mirrorCol, mirrorAmt);
+        }
+
+        float edgeLand = max(max(hBank * 1.6, hForestBg * 0.85), distRange(waterUv.x, landHScale, 1.0) * 0.9);
         float distBelow = horizonY - waterUv.y;
         float bankRipple = sin(distBelow * 145.0 + uTime * 1.9 + waterUv.x * 20.0) * 0.003;
         if (edgeLand > 0.01 && distBelow + bankRipple < edgeLand * 0.78) {
@@ -538,7 +668,7 @@ export const skyFragmentShader = /* glsl */ `
 
         // Soft horizon mist reflection so the distant water edge melts seamlessly into the far shore
         float shoreMist = exp(-seaDepth * 30.0);
-        vec3 horizonWaterMix = mix(uSkyHorizon, mix(uSeaShallow, activeBodyCol, 0.14 * max(uSunAlpha, uMoonAlpha)), 0.35);
+        vec3 horizonWaterMix = mix(hazeCol, mix(uSeaShallow, activeBodyCol, 0.14 * max(uSunAlpha, uMoonAlpha)), 0.35);
         seaCol = mix(seaCol, horizonWaterMix, shoreMist * 0.78);
 
         // Subtle foreground depth darkening along bottom edge for footer text legibility
@@ -546,8 +676,10 @@ export const skyFragmentShader = /* glsl */ `
 
         finalCol = mix(finalCol, seaCol, footerOpacity);
       }
+
     }
 
+#endif
     gl_FragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
   }
 `;

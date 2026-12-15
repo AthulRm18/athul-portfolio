@@ -2,10 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { getFrameRect } from "@/components/layout/frameMetrics";
 import { useNatureTheme } from "./NatureThemeContext";
 import type { SkyAtmosphere } from "./skyAtmosphere";
 import { computeFooterMetrics, measureFooterProgress } from "./skyAtmosphere";
-import { skyFragmentShader, skyVertexShader } from "./natureShaders";
+import {
+  createNoiseGradients,
+  MAX_TEXT_BLOCKS,
+  NOISE_LATTICE,
+  skyFragmentShader,
+  skyVertexShader,
+} from "./natureShaders";
 
 interface BoatAgent {
   xRatio: number;
@@ -257,6 +264,13 @@ function drawBoatDevSailboat(
   ctx.restore();
 }
 
+/** Size of one dithered art cell in CSS pixels. */
+const ART_CELL_PX = 4;
+
+function rgbCss(c: { r: number; g: number; b: number }): string {
+  return `rgb(${Math.round(c.r * 255)}, ${Math.round(c.g * 255)}, ${Math.round(c.b * 255)})`;
+}
+
 export function NatureScene() {
   const glContainerRef = useRef<HTMLDivElement>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -281,7 +295,8 @@ export function NatureScene() {
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    const scene = new THREE.Scene();
+    const skyScene = new THREE.Scene();
+    const lakeScene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const renderer = new THREE.WebGLRenderer({
       antialias: false,
@@ -290,23 +305,40 @@ export function NatureScene() {
       powerPreference: "high-performance",
     });
     const initDpr = Math.min(window.devicePixelRatio, 2);
-    renderer.setPixelRatio(initDpr);
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    Object.assign(renderer.domElement.style, {
+      position: "absolute",
+      left: "0",
+      bottom: "0",
+      imageRendering: "pixelated",
+      opacity: "0",
+      transition: "opacity 400ms ease-out",
+    });
     glContainer.appendChild(renderer.domElement);
 
-    const drawSize = new THREE.Vector2();
-    renderer.getDrawingBufferSize(drawSize);
-
     const initAtmo = atmosphereRef.current;
+    const noiseGradTexture = new THREE.DataTexture(
+      createNoiseGradients(),
+      NOISE_LATTICE,
+      NOISE_LATTICE,
+      THREE.RGFormat,
+      THREE.FloatType
+    );
+    noiseGradTexture.needsUpdate = true;
+
     const uniforms = {
+      uNoiseGrad: { value: noiseGradTexture },
       uTime: { value: 0 },
-      uScroll: { value: 0 },
       uFooterProgress: { value: 0 },
-      uResolution: { value: drawSize.clone() },
-      uDpr: { value: initDpr },
+      uHorizonY: { value: -0.34 },
+      uResolution: { value: new THREE.Vector2(1, 1) },
       uMouse: { value: new THREE.Vector2(0.5, 0.5) },
       uMouseActive: { value: 0 },
+      uLightText: { value: !initAtmo.isDayTextDark },
+      uTextBlocks: {
+        value: Array.from({ length: MAX_TEXT_BLOCKS }, () => new THREE.Vector4(0, 0, 0, 0)),
+      },
       uSkyTop: {
         value: new THREE.Color(initAtmo.skyTop.r, initAtmo.skyTop.g, initAtmo.skyTop.b),
       },
@@ -329,6 +361,15 @@ export function NatureScene() {
       uMoonPos: { value: new THREE.Vector2(initAtmo.moonX, initAtmo.moonY) },
       uSunAlpha: { value: initAtmo.sunAlpha },
       uMoonAlpha: { value: initAtmo.moonAlpha },
+      uToneText: {
+        value: new THREE.Color(initAtmo.tones.text.r, initAtmo.tones.text.g, initAtmo.tones.text.b),
+      },
+      uToneMiddle: {
+        value: new THREE.Color(initAtmo.tones.middle.r, initAtmo.tones.middle.g, initAtmo.tones.middle.b),
+      },
+      uToneOuter: {
+        value: new THREE.Color(initAtmo.tones.outer.r, initAtmo.tones.outer.g, initAtmo.tones.outer.b),
+      },
       uCloudColor: {
         value: new THREE.Color(initAtmo.cloudColor.r, initAtmo.cloudColor.g, initAtmo.cloudColor.b),
       },
@@ -347,34 +388,68 @@ export function NatureScene() {
       },
     };
 
-    const quadMat = new THREE.ShaderMaterial({
-      vertexShader: skyVertexShader,
-      fragmentShader: skyFragmentShader,
-      uniforms,
-      depthWrite: false,
-      depthTest: false,
-    });
     const quadGeom = new THREE.PlaneGeometry(2, 2);
-    scene.add(new THREE.Mesh(quadGeom, quadMat));
+    const createSkyMaterial = (defines: Record<string, string>) =>
+      new THREE.ShaderMaterial({
+        vertexShader: skyVertexShader,
+        fragmentShader: skyFragmentShader,
+        uniforms,
+        defines,
+        depthWrite: false,
+        depthTest: false,
+      });
+    const skyMat = createSkyMaterial({});
+    const lakeMat = createSkyMaterial({ LAKE: "" });
+    skyScene.add(new THREE.Mesh(quadGeom, skyMat));
+    lakeScene.add(new THREE.Mesh(quadGeom, lakeMat));
 
     const ctx = overlayCanvas.getContext("2d");
     const dolphinScratchCanvas = document.createElement("canvas");
     dolphinScratchCanvas.width = 24;
     dolphinScratchCanvas.height = 16;
-    let width = window.innerWidth;
+    let { left: frameLeft, width } = getFrameRect();
     let height = window.innerHeight;
     let dpr = initDpr;
     let middleWhiteLocked = false;
 
+    // Tell the sky where the text is, so the clouds can part around it. Every block keeps
+    // the width of its longest line; the range measures the words, not the full-width box.
+    const textRange = document.createRange();
+    function updateTextBlocks(showLake: boolean) {
+      const el = document.querySelector(showLake ? "[data-sky-text=footer]" : "[data-sky-text=hero]");
+      if (!el) return;
+      const found = el.querySelectorAll("[data-sky-block]");
+      uniforms.uTextBlocks.value.forEach((block, i) => {
+        if (i >= found.length) {
+          block.set(0, 0, 0, 0);
+          return;
+        }
+        textRange.selectNodeContents(found[i]);
+        const words = textRange.getBoundingClientRect();
+        const box = found[i].getBoundingClientRect();
+        block
+          .set(
+            (words.left + words.right) / 2 - frameLeft,
+            height - (box.top + box.bottom) / 2,
+            words.width / 2,
+            box.height / 2
+          )
+          .divideScalar(ART_CELL_PX);
+      });
+    }
+
     function resize() {
-      width = window.innerWidth;
+      ({ left: frameLeft, width } = getFrameRect());
       height = window.innerHeight;
       dpr = Math.min(window.devicePixelRatio, 2);
 
-      renderer.setPixelRatio(dpr);
-      renderer.setSize(width, height);
-      renderer.getDrawingBufferSize(uniforms.uResolution.value);
-      uniforms.uDpr.value = dpr;
+      // One fragment per 4px art cell; CSS scales it back up with hard pixel edges
+      const cols = Math.ceil(width / ART_CELL_PX);
+      const rows = Math.ceil(height / ART_CELL_PX);
+      renderer.setSize(cols, rows, false);
+      renderer.domElement.style.width = `${cols * ART_CELL_PX}px`;
+      renderer.domElement.style.height = `${rows * ART_CELL_PX}px`;
+      uniforms.uResolution.value.set(width / ART_CELL_PX, height / ART_CELL_PX);
 
       if (overlayCanvas) {
         overlayCanvas.width = Math.floor(width * dpr);
@@ -441,6 +516,16 @@ export function NatureScene() {
     let footerProgressCurrent = 0;
     let mouseActiveTarget = 0;
 
+    // Reading positions makes the browser lay out the page, so it only happens after a
+    // scroll, a resize or a change of page height, never on every frame
+    let moved = true;
+    let heroGone = false;
+    const footerEl = document.querySelector<HTMLElement>("[data-footer-sky]");
+    const heroEl = document.querySelector("[data-hero-sky]");
+    const markMoved = () => {
+      moved = true;
+    };
+
     function updateScroll() {
       const maxScroll = Math.max(
         1,
@@ -448,11 +533,14 @@ export function NatureScene() {
       );
       scrollTarget = Math.max(0, Math.min(1, window.scrollY / maxScroll));
       footerProgressCurrent = measureFooterProgress();
+      heroGone = !heroEl || heroEl.getBoundingClientRect().bottom <= 0;
+      const { contactReveal } = computeFooterMetrics(footerProgressCurrent);
+      footerEl?.style.setProperty("--footer-contact-reveal", contactReveal.toFixed(3));
     }
 
     function handlePointerMove(e: PointerEvent) {
       mouseActiveTarget = 1;
-      uniforms.uMouse.value.set(e.clientX / width, 1 - e.clientY / height);
+      uniforms.uMouse.value.set((e.clientX - frameLeft) / width, 1 - e.clientY / height);
     }
 
     function handlePointerLeave() {
@@ -474,6 +562,8 @@ export function NatureScene() {
       const horizonScreenY = (1 - horizonNormY) * height;
       const waterHeight = Math.max(28, height - horizonScreenY);
 
+      const frameX = e.clientX - frameLeft;
+      if (frameX < 0 || frameX > width) return;
       if (e.clientY < horizonScreenY + 4 || e.clientY > height - 6) return;
 
       const clickDepth = THREE.MathUtils.clamp(
@@ -492,7 +582,7 @@ export function NatureScene() {
               ? 2
               : 3;
 
-      const clickXRatio = THREE.MathUtils.clamp(e.clientX / Math.max(1, width), 0.08, 0.92);
+      const clickXRatio = THREE.MathUtils.clamp(frameX / Math.max(1, width), 0.08, 0.92);
       const dir: 1 | -1 =
         clickXRatio > 0.62 ? -1 : clickXRatio < 0.38 ? 1 : Math.random() < 0.5 ? 1 : -1;
       const arcSpanRatio = 0.055 + clickDepth * 0.052;
@@ -520,7 +610,7 @@ export function NatureScene() {
       });
 
       ripples.push({
-        x: e.clientX,
+        x: frameX,
         surfaceY: horizonScreenY + waterHeight * clickDepth,
         p: clickP,
         life: 0,
@@ -530,7 +620,10 @@ export function NatureScene() {
 
     updateScroll();
     window.addEventListener("resize", resize);
-    window.addEventListener("scroll", updateScroll, { passive: true });
+    window.addEventListener("resize", markMoved);
+    window.addEventListener("scroll", markMoved, { passive: true });
+    const pageHeight = new ResizeObserver(markMoved);
+    pageHeight.observe(document.body);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("mouseleave", handlePointerLeave);
@@ -540,6 +633,32 @@ export function NatureScene() {
     let simTime = 0;
     let rafId = 0;
 
+    // Compile off the main thread so the page stays responsive: first the light hero sky,
+    // then the lake while the visitor is still reading. The CSS sky shows until then, and
+    // boats and birds stay hidden until there is a lake for them (see globals.css).
+    let skyReady = false;
+    let lakeReady = false;
+    // The art moves slowly, so it is redrawn at these intervals (ms) instead of every frame
+    const SKY_INTERVAL = 40;
+    const LAKE_INTERVAL = 30;
+    let lastDrawAt = 0;
+    let lastDrawKey = "";
+    let lastTextAt = 0;
+    let disposed = false;
+    const surfaceEl = glContainer.closest(".sky-surface");
+    (async () => {
+      await renderer.compileAsync(skyScene, camera);
+      if (disposed) return;
+      skyReady = true;
+      middleWhiteLocked = false;
+      renderer.render(skyScene, camera);
+      renderer.domElement.style.opacity = "1";
+      await renderer.compileAsync(lakeScene, camera);
+      if (disposed) return;
+      lakeReady = true;
+      surfaceEl?.setAttribute("data-lake-ready", "");
+    })();
+
     function animate() {
       rafId = window.requestAnimationFrame(animate);
       if (document.hidden) return;
@@ -547,37 +666,33 @@ export function NatureScene() {
       const motionScale = prefersReducedMotion ? 0.18 : 1.0;
       simTime += dt * motionScale;
 
-      updateScroll();
+      if (moved) {
+        moved = false;
+        updateScroll();
+      }
       scrollCurrent += (scrollTarget - scrollCurrent) * Math.min(1, dt * 7.5);
       setScrollProximityRef.current(scrollCurrent);
 
-      const { footerOpacity, horizonNormY, contactReveal } =
+      const { footerOpacity, horizonNormY } =
         computeFooterMetrics(footerProgressCurrent);
-      const footerEl = document.querySelector("[data-footer-sky]") as HTMLElement | null;
-      if (footerEl) {
-        footerEl.style.setProperty("--footer-contact-reveal", contactReveal.toFixed(3));
-      }
 
-      // When scrolled cleanly into the white middle paper section, skip redundant 60fps shader renders
-      const inPureMiddleWhite = scrollCurrent > 0.21 && footerProgressCurrent <= 0.002;
+      // While neither framed window is on screen, skip redundant 60fps shader renders
+      const inPureMiddleWhite = heroGone && footerProgressCurrent <= 0.002;
       if (inPureMiddleWhite && middleWhiteLocked) {
         return;
       }
-
-      renderer.getDrawingBufferSize(uniforms.uResolution.value);
 
       const atmo = atmosphereRef.current;
       const cLerp = Math.min(1, dt * 8.0);
 
       uniforms.uTime.value = simTime;
-      uniforms.uScroll.value = scrollCurrent;
       uniforms.uFooterProgress.value = footerProgressCurrent;
+      uniforms.uHorizonY.value = horizonNormY;
       uniforms.uMouseActive.value = THREE.MathUtils.lerp(
         uniforms.uMouseActive.value,
         mouseActiveTarget,
         Math.min(1, dt * 5)
       );
-
       uniforms.uSkyTop.value.lerp(
         tmpColor.setRGB(atmo.skyTop.r, atmo.skyTop.g, atmo.skyTop.b),
         cLerp
@@ -606,6 +721,19 @@ export function NatureScene() {
       uniforms.uMoonPos.value.set(atmo.moonX, atmo.moonY);
       uniforms.uSunAlpha.value = atmo.sunAlpha;
       uniforms.uMoonAlpha.value = atmo.moonAlpha;
+      uniforms.uLightText.value = !atmo.isDayTextDark;
+      uniforms.uToneText.value.lerp(
+        tmpColor.setRGB(atmo.tones.text.r, atmo.tones.text.g, atmo.tones.text.b),
+        cLerp
+      );
+      uniforms.uToneMiddle.value.lerp(
+        tmpColor.setRGB(atmo.tones.middle.r, atmo.tones.middle.g, atmo.tones.middle.b),
+        cLerp
+      );
+      uniforms.uToneOuter.value.lerp(
+        tmpColor.setRGB(atmo.tones.outer.r, atmo.tones.outer.g, atmo.tones.outer.b),
+        cLerp
+      );
       uniforms.uCloudColor.value.lerp(
         tmpColor.setRGB(atmo.cloudColor.r, atmo.cloudColor.g, atmo.cloudColor.b),
         cLerp
@@ -632,13 +760,29 @@ export function NatureScene() {
         cLerp
       );
 
-      renderer.render(scene, camera);
+      if (skyReady) {
+        const showLake = lakeReady && footerProgressCurrent > 0.002;
+        const now = performance.now();
+        // Redraw at once when scrolling moves the horizon or a resize clears the canvas
+        const drawKey = `${showLake}:${Math.round(window.scrollY)}:${renderer.domElement.width}x${renderer.domElement.height}`;
+        const shifted = drawKey !== lastDrawKey;
+        if (shifted || now - lastDrawAt >= (showLake ? LAKE_INTERVAL : SKY_INTERVAL)) {
+          lastDrawKey = drawKey;
+          lastDrawAt = now;
+          // The words only change while the rotating one glides, so a few times a second is enough
+          if (shifted || now - lastTextAt > 90) {
+            lastTextAt = now;
+            updateTextBlocks(showLake);
+          }
+          renderer.render(showLake ? lakeScene : skyScene, camera);
+        }
+      }
 
       if (!ctx) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, width, height);
-      middleWhiteLocked = inPureMiddleWhite;
+      middleWhiteLocked = inPureMiddleWhite && skyReady;
 
       const horizonScreenY = (1 - horizonNormY) * height;
 
@@ -1001,14 +1145,20 @@ export function NatureScene() {
     rafId = window.requestAnimationFrame(animate);
 
     return () => {
+      disposed = true;
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
-      window.removeEventListener("scroll", updateScroll);
+      window.removeEventListener("resize", markMoved);
+      window.removeEventListener("scroll", markMoved);
+      pageHeight.disconnect();
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("mouseleave", handlePointerLeave);
       quadGeom.dispose();
-      quadMat.dispose();
+      skyMat.dispose();
+      lakeMat.dispose();
+      noiseGradTexture.dispose();
+      surfaceEl?.removeAttribute("data-lake-ready");
       renderer.dispose();
       if (renderer.domElement.parentNode === glContainer) {
         glContainer.removeChild(renderer.domElement);
@@ -1020,12 +1170,15 @@ export function NatureScene() {
     <>
       <div
         ref={glContainerRef}
-        className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden"
+        className="page-frame fixed inset-y-0 z-0 pointer-events-none select-none overflow-hidden"
+        style={{
+          background: rgbCss(atmosphere.tones.text),
+        }}
         aria-hidden="true"
       />
       <canvas
         ref={overlayCanvasRef}
-        className="fixed inset-0 z-[5] pointer-events-none select-none"
+        className="needs-lake page-frame fixed inset-y-0 z-[5] pointer-events-none select-none"
         aria-hidden="true"
       />
     </>

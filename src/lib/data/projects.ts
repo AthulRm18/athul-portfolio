@@ -2,7 +2,8 @@ export type ProjectCategory =
   | "machine-learning"
   | "kubernetes"
   | "full-stack"
-  | "geospatial";
+  | "geospatial"
+  | "ai-evaluation";
 
 export interface ProjectMetric {
   value: string;
@@ -12,6 +13,7 @@ export interface ProjectMetric {
 export interface ProjectMediaAsset {
   type: "video" | "gif" | "image";
   src: string;
+  alt: string;
   poster?: string;
 }
 
@@ -41,6 +43,8 @@ export interface Project {
   categoryType: ProjectCategory;
   metrics?: ProjectMetric[];
   status: "published" | "coming-soon";
+  /** Left out of Recent projects; its /work page still works */
+  hidden?: boolean;
   readTime?: string;
   github?: string;
   event?: string;
@@ -52,9 +56,66 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    id: "5",
+    slug: "tessera",
+    index: "01",
+    title: "Tessera",
+    tagline: "Coding tasks for AI agents, tested until they can be trusted.",
+    hook: "Turns a codebase into coding tasks for AI agents, and throws out any it can't prove.",
+    cardLabel: "HACKATHON · AI EVALUATION",
+    description:
+      "A command-line tool that reads a codebase, has an AI write new coding tasks for it, and keeps only the ones that pass every automatic check. Built with two teammates for the Innodata Frontier AI Hackathon.",
+    categories: ["Python", "Docker", "Harbor", "LLM Evaluation"],
+    categoryType: "ai-evaluation",
+    metrics: [
+      { value: "5 of 9", label: "Candidate tasks good enough to keep" },
+      { value: "35 / 36", label: "Planted bugs caught by the tests" },
+      { value: "$0.98", label: "Estimated AI cost of the full run" },
+    ],
+    status: "published",
+    github: "https://github.com/AthulRm18/Tessera",
+    event: "Innodata Frontier AI Hackathon 2026 · Track 1 · Team Infinite Loops",
+    terminalCommand: "uv run tessera verify samples/",
+    media: {
+      type: "image",
+      src: "/projects/tessera.webp",
+      alt: "Tessera website with the headline Verified coding tasks for AI agents above a terminal",
+    },
+    sections: {
+      overview:
+        "To test an AI coding agent you need good coding tasks: a clear request, a working reference solution, and tests that prove the job was done. Tessera writes those tasks with AI, then refuses to trust them. Each one goes through a series of automatic checks, and a task that fails any of them is thrown away.",
+      highlights: [
+        "Ran on pallets/click, a popular Python library: 9 candidate tasks, 4 rejected, 5 kept with no manual edits",
+        "Every kept task passes the official Harbor check: the original code scores 0.0 and the reference solution scores 1.0",
+        "The tests catch 35 of 36 bugs planted in the reference solutions",
+        "A separate AI model solved all 5 tasks from the instructions alone",
+        "One Docker command reruns the whole check from an empty container in about 15 minutes",
+      ],
+      idea:
+        "Writing coding tasks by hand is slow, and tasks written by AI are often broken. We wanted the speed of the second without giving up the reliability of the first.",
+      problem:
+        "A generated task can fail in quiet ways. The tests might pass before any work is done, check for something the instructions never mention, or describe a feature the library already has. Any of those makes an agent's score meaningless.",
+      thoughtProcess:
+        "We treated the AI's output as a claim that needs evidence. Each check answers one question, such as whether the new tests fail before the feature exists, whether the library's 2,434 existing tests still pass, and whether the tests notice when the solution is broken on purpose. I built the core pipeline, the command-line tool, the validation checks, and the cache and cost tracking for AI calls.",
+      architecture: [
+        "Planner that reads the codebase and picks varied feature ideas",
+        "Generator where an AI writes the request, the solution and the tests",
+        "Proof checks: the patch applies, old tests still pass, and results match across 3 runs",
+        "Mutation testing in Docker, with no internet access, to measure how strong the tests are",
+        "Harbor check, plus a check that the feature isn't already in the library",
+        "Blind solver: a different AI model attempts the task from the instructions alone",
+        "Packager that saves each accepted task with its evidence",
+      ],
+      results:
+        "The submitted run produced 5 accepted tasks in about 45 minutes for an estimated $0.98. Each task's tests fail on every other task's solution, so no two ask for the same thing. The pipeline has 200 passing tests of its own.",
+      limitations:
+        "It has been fully proven on one codebase, pallets/click. The model that writes the tasks and the one that solves them come from the same company, so some shared bias may remain. The planted bugs are single-line changes, and one of the 36 still gets past the tests.",
+    },
+  },
+  {
     id: "2",
     slug: "search-reranker",
-    index: "01",
+    index: "02",
     title: "Search Re-Ranker",
     tagline: "Ecommerce search that weighs trust, not just relevance.",
     hook: "Ranking that weighs trust alongside relevance, down to the browser.",
@@ -71,6 +132,11 @@ export const projects: Project[] = [
     readTime: "7 min",
     github: "https://github.com/AthulRm18/search-reranker",
     terminalCommand: "uvicorn api.main:app --reload",
+    media: {
+      type: "image",
+      src: "/projects/search-reranker.webp",
+      alt: "ReRank dashboard comparing standard and rank-optimized results for wireless headphones",
+    },
     sections: {
       overview:
         "Search Re-Ranker explores a question I find very interesting: what would ecommerce search look like if it optimized more for user trust instead of just clicks, ads, and platform priorities? I built an end-to-end pipeline that combines a learning-to-rank model, trust scoring from live review signals, and a re-ranking layer that balances relevance, trust, and sponsored-result penalties.",
@@ -104,7 +170,7 @@ export const projects: Project[] = [
   {
     id: "1",
     slug: "cortex",
-    index: "02",
+    index: "05",
     title: "CorteX",
     tagline: "Self-healing Kubernetes when chaos hits your cluster.",
     hook: "Chaos in, recovery out, roughly fifteen seconds later.",
@@ -123,6 +189,7 @@ export const projects: Project[] = [
       { value: "36h", label: "Built at Tech Solstice" },
     ],
     status: "published",
+    hidden: true,
     readTime: "6 min",
     github:
       "https://github.com/Floccinauci-nihilipilification/Self_healing_optimizer",
@@ -178,6 +245,11 @@ export const projects: Project[] = [
     readTime: "6 min",
     github: "https://github.com/AthulRm18/surge-engine",
     terminalCommand: "python forecast.py --city grid --horizon 15m",
+    media: {
+      type: "image",
+      src: "/projects/surge-engine.webp",
+      alt: "3D hex map of predicted delivery demand across Bengaluru",
+    },
     sections: {
       overview:
         "The Surge Demand Intelligence Engine models city demand spatially and temporally using H3 hexagonal indexing, time-series forecasting logic, and geospatial visualization. Instead of treating the city as a flat map, I structured it as a dynamic grid to predict where demand is likely to surge \u2014 and translate that into location-based movement guidance for drivers.",
@@ -228,6 +300,11 @@ export const projects: Project[] = [
     github: "https://github.com/AthulRm18/Harmonix",
     event: "Honeywell Technologies · Industrial Assessment",
     terminalCommand: "uvicorn app.main:app --host 0.0.0.0 --port 8000",
+    media: {
+      type: "image",
+      src: "/projects/harmonix.webp",
+      alt: "Harmonix replay dashboard charting engine RPM, coolant, load and throttle",
+    },
     sections: {
       overview:
         "Modern automotive diagnostics react too late: a vague OBD-II code like P0300 only surfaces after component wear has started. Harmonix senses micro-vibrations (up to 25.6 kHz), ignition coil pulses, and CAN-bus telemetry, transforming noisy sensor streams into FFT/STFT/Hilbert frequency fingerprints, multi-model AI fault diagnoses, Remaining Useful Life (RUL) forecasts, and NSGA-II calibration tuning.",
@@ -259,6 +336,8 @@ export const projects: Project[] = [
     },
   },
 ];
+
+export const recentProjects = projects.filter((p) => !p.hidden);
 
 export function getProjectBySlug(slug: string): Project | undefined {
   return projects.find((p) => p.slug === slug);
