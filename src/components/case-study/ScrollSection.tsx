@@ -20,7 +20,7 @@ export function ScrollSection({
       id={id}
       className={`scroll-mt-32 py-14 md:py-20 border-b border-border last:border-0 ${className}`}
     >
-      <RevealSectionLabel className="text-[11px] font-mono uppercase tracking-[0.22em] text-dim mb-6 block">
+      <RevealSectionLabel className="text-xl md:text-2xl font-medium tracking-[-0.02em] text-fg mb-6 block">
         {label}
       </RevealSectionLabel>
       <Reveal delay={0.06} variant="body">

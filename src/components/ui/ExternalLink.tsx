@@ -1,3 +1,5 @@
+import { ArrowUpRight } from "lucide-react";
+
 interface ExternalLinkProps {
   href: string;
   children: React.ReactNode;
@@ -14,12 +16,10 @@ export function ExternalLink({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`link-underline inline-flex items-center gap-1 text-sm text-muted hover:text-fg transition-colors duration-300 ${className}`}
+      className={`link-underline !inline-flex items-center whitespace-nowrap gap-1 text-sm text-muted hover:text-fg transition-colors duration-300 ${className}`}
     >
       {children}
-      <span className="text-[10px] rotate-45 inline-block" aria-hidden>
-        ↗
-      </span>
+      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
     </a>
   );
 }

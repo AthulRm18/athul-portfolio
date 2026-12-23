@@ -53,11 +53,11 @@ export function RevealSectionLabel({
   const reduceMotion = useReducedMotion();
 
   if (reduceMotion) {
-    return <p className={className}>{children}</p>;
+    return <h2 className={className}>{children}</h2>;
   }
 
   return (
-    <motion.p
+    <motion.h2
       initial="hidden"
       whileInView="visible"
       viewport={viewport}
@@ -66,6 +66,6 @@ export function RevealSectionLabel({
       className={className}
     >
       {children}
-    </motion.p>
+    </motion.h2>
   );
 }

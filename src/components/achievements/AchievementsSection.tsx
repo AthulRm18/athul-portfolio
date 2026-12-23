@@ -132,10 +132,10 @@ export function AchievementsSection() {
               </p>
 
               <div className="order-last col-span-2 md:order-none md:col-span-1">
-                <h3 className="text-base font-medium leading-6 text-[var(--sky-fg)]">
+                <h3 className="text-base font-medium leading-6 text-[var(--sky-fg)] text-balance">
                   {item.event}
                 </h3>
-                <p className="mt-1.5 max-w-[64ch] text-sm leading-relaxed text-[var(--sky-muted)]">
+                <p className="mt-1.5 max-w-[64ch] text-sm leading-relaxed text-[var(--sky-muted)] text-pretty">
                   {item.description.split(item.repoLabel)[0]}
                   <a
                     href={item.repoUrl}

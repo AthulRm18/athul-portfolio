@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { ArrowLeft } from "lucide-react";
 import type { Project } from "@/lib/data/projects";
 import { CASE_STUDY_SECTIONS } from "@/lib/data/projects";
 import { ExternalLink } from "@/components/ui/ExternalLink";
@@ -10,6 +12,8 @@ import { Reveal } from "@/components/case-study/Reveal";
 import { CaseStudyAmbient } from "@/components/case-study/CaseStudyAmbient";
 import { useScrollSpy } from "@/hooks/useScrollSpy";
 import { ease, stagger } from "@/lib/motion";
+import { themeFor } from "@/components/work/cardThemes";
+import { PixelCardBackdrop } from "@/components/work/PixelCardBackdrop";
 
 interface CaseStudyLayoutProps {
   project: Project;
@@ -30,17 +34,25 @@ export function CaseStudyLayout({ project }: CaseStudyLayoutProps) {
   ];
   const { activeId, scrollTo } = useScrollSpy(sectionIds);
   const s = project.sections;
+  // The same time of day as this project's card, in its night colours to suit the black page
+  const theme = themeFor(project.slug, true);
+  const accent = `rgb(${theme.glowRgb.join(" ")})`;
 
   return (
     <div className="pt-28 pb-24 relative min-h-screen">
-      <CaseStudyAmbient category={project.categoryType} />
+      {/* The screenshot leads when there is one; the drawn scene only fills in when there isn't */}
+      {!project.media && <CaseStudyAmbient category={project.categoryType} />}
       <div className="max-w-6xl mx-auto px-6 md:px-8 relative z-10">
-        <Link
-          href="/#work"
-          className="inline-block text-sm font-mono text-dim link-underline hover:text-fg transition-colors mb-12"
-        >
-          ← Projects
-        </Link>
+        <div className="mb-12 flex items-center justify-between gap-4 lg:pr-[calc(220px+3.5rem)] xl:pr-[calc(220px+5rem)]">
+          <Link
+            href="/#work"
+            className="group inline-flex items-center gap-1.5 text-sm text-dim hover:text-fg transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
+            Projects
+          </Link>
+          {project.github && <ExternalLink href={project.github}>GitHub</ExternalLink>}
+        </div>
 
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(180px,220px)] lg:gap-14 xl:gap-20">
           <div>
@@ -55,26 +67,23 @@ export function CaseStudyLayout({ project }: CaseStudyLayoutProps) {
               {/* Meta row — sits above ambient (z-10) */}
               <motion.div
                 variants={stagger.item}
-                className="relative z-10 flex flex-wrap items-center gap-x-4 gap-y-2 mb-8 text-sm text-dim"
+                className="relative z-10 flex flex-wrap items-center gap-x-4 gap-y-2 mb-5 text-sm text-dim"
               >
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em]">
-                  {project.index} — {project.title}
-                </span>
+                {project.event && <span>{project.event}</span>}
                 {project.readTime && (
-                  <span className="text-xs font-mono">{project.readTime} read</span>
-                )}
-                {project.github && (
-                  <ExternalLink
-                    href={project.github}
-                    className="ml-auto normal-case tracking-normal"
-                  >
-                    GitHub
-                  </ExternalLink>
+                  <span className="tabular-nums">{project.readTime} read</span>
                 )}
               </motion.div>
 
               {/* Title — z-10 so it layers above ambient */}
               <motion.h1
+                variants={stagger.item}
+                className="relative z-10 text-[clamp(2.5rem,6vw,3.75rem)] font-medium tracking-[-0.035em] leading-[1.04]"
+              >
+                {project.title}
+              </motion.h1>
+
+              <motion.p
                 variants={{
                   hidden: { opacity: 0, y: 18, filter: "blur(10px)" },
                   show: {
@@ -84,18 +93,29 @@ export function CaseStudyLayout({ project }: CaseStudyLayoutProps) {
                     transition: { duration: 0.8, ease: ease.reveal, delay: 0.05 },
                   },
                 }}
-                className="relative z-10 text-3xl md:text-[2.25rem] font-semibold tracking-[-0.03em] leading-[1.12] text-balance max-w-3xl"
+                className="relative z-10 mt-4 text-xl md:text-2xl tracking-[-0.015em] leading-snug text-muted text-balance max-w-2xl"
               >
                 {project.tagline}
-              </motion.h1>
+              </motion.p>
 
-              {project.event && (
-                <motion.p
+              {/* The card's panel from the home page, opened up wide */}
+              {project.media && (
+                <motion.div
                   variants={stagger.item}
-                  className="relative z-10 mt-4 text-sm text-dim"
+                  className="relative z-10 mt-10 aspect-[16/9] sm:aspect-[2/1] w-full overflow-hidden rounded-3xl"
                 >
-                  {project.event}
-                </motion.p>
+                  <PixelCardBackdrop theme={theme} />
+                  <div className="absolute inset-x-[6%] top-[9%] aspect-[16/10] overflow-hidden rounded-[10px] shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
+                    <Image
+                      src={project.media.src}
+                      alt={project.media.alt}
+                      fill
+                      priority
+                      sizes="(min-width: 1024px) 700px, 88vw"
+                      className="object-cover object-top"
+                    />
+                  </div>
+                </motion.div>
               )}
             </motion.header>
 
@@ -114,7 +134,7 @@ export function CaseStudyLayout({ project }: CaseStudyLayoutProps) {
                     key={id}
                     type="button"
                     onClick={() => scrollTo(id)}
-                    className={`shrink-0 font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-full border transition-colors ${
+                    className={`shrink-0 text-xs px-3 py-1.5 rounded-full border transition-colors ${
                       activeId === id
                         ? "border-border-strong text-fg"
                         : "border-border text-dim"
@@ -150,8 +170,14 @@ export function CaseStudyLayout({ project }: CaseStudyLayoutProps) {
                 {s.highlights.map((item) => (
                   <li
                     key={item}
-                    className="text-muted leading-relaxed pl-4 border-l border-border"
+                    className="flex gap-4 text-muted leading-relaxed text-pretty"
                   >
+                    {/* One pixel of the card's sky, in place of a bullet */}
+                    <span
+                      aria-hidden="true"
+                      className="mt-[0.6em] size-1.5 shrink-0"
+                      style={{ background: accent }}
+                    />
                     {item}
                   </li>
                 ))}
@@ -171,7 +197,7 @@ export function CaseStudyLayout({ project }: CaseStudyLayoutProps) {
                     <Reveal delay={i * 0.05} variant="heading">
                       <h3 className="text-sm font-medium text-fg mb-2">{heading}</h3>
                     </Reveal>
-                    <p className="text-muted leading-relaxed">{text}</p>
+                    <p className="text-muted leading-relaxed text-pretty">{text}</p>
                   </div>
                 ))}
               </div>
@@ -184,7 +210,7 @@ export function CaseStudyLayout({ project }: CaseStudyLayoutProps) {
                     key={item}
                     className="flex gap-4 text-sm text-muted leading-relaxed"
                   >
-                    <span className="font-mono text-xs text-dim w-6 shrink-0 pt-0.5">
+                    <span className="text-xs text-dim w-6 shrink-0 pt-0.5 tabular-nums">
                       {String(i + 1).padStart(2, "0")}
                     </span>
                     {item}
@@ -201,7 +227,7 @@ export function CaseStudyLayout({ project }: CaseStudyLayoutProps) {
             </ScrollSection>
 
             <ScrollSection id="limitations" label="Limitations">
-              <p className="text-limitations-gradient text-base md:text-lg leading-relaxed max-w-2xl">
+              <p className="text-muted text-base md:text-lg leading-relaxed max-w-2xl text-pretty">
                 {s.limitations}
               </p>
             </ScrollSection>
@@ -211,9 +237,7 @@ export function CaseStudyLayout({ project }: CaseStudyLayoutProps) {
           <aside className="hidden lg:block">
             <div className="sticky top-28">
               <nav className="space-y-1" aria-label="Jump to section">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-dim mb-4">
-                  Contents
-                </p>
+                <p className="text-sm font-medium text-fg mb-3">On this page</p>
                 {[...CASE_STUDY_SECTIONS, "Limitations" as const].map((label) => {
                   const id =
                     label === "Limitations"

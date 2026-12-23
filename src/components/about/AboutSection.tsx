@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { site, gmailComposeUrl } from "@/lib/data/site";
 import RotatingText from "@/components/ui/RotatingText";
 
@@ -134,9 +134,10 @@ export function AboutSection() {
             </a>
             <Link
               href="#work"
-              className="rounded-full bg-[var(--sky-chip)] px-3 py-1.5 backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] hover:text-[var(--sky-fg)] transition-colors sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:shadow-none"
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--sky-chip)] px-3 py-1.5 backdrop-blur-md shadow-[0_2px_10px_rgba(15,23,42,0.10)] hover:text-[var(--sky-fg)] transition-colors sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none sm:shadow-none"
             >
-              Projects ↓
+              Projects
+              <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
         </div>

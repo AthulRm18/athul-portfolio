@@ -13,8 +13,9 @@
   --color-border: rgba(255, 255, 255, 0.08);
   --color-border-strong: rgba(255, 255, 255, 0.14);
   --color-fg: #fafafa;
-  --color-muted: #737373;
-  --color-dim: #525252;
+  /* Body and secondary text on the black project pages, both above 4.5:1 */
+  --color-muted: #a3a3a3;
+  --color-dim: #858585;
   --color-accent: #e8a87c;
   --color-accent-dim: rgba(232, 168, 124, 0.15);
   --color-code: #a3a3a3;
@@ -61,6 +62,24 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 4px;
+  }
+
+  /* On the sky pages: white text on pale peach vanished on white paper, and a peach ring was too faint */
+  .sky-surface ::selection {
+    background: rgba(61, 102, 166, 0.22);
+    color: #0b1220;
+  }
+  .sky-surface[data-dark] ::selection,
+  html[data-sky-start="night"] .sky-surface ::selection {
+    background: rgba(111, 149, 214, 0.4);
+    color: #fff;
+  }
+  .sky-surface :focus-visible {
+    outline-color: #1b3766;
+  }
+  .sky-surface[data-dark] :focus-visible,
+  html[data-sky-start="night"] .sky-surface :focus-visible {
+    outline-color: #8fb0e6;
   }
 }
 

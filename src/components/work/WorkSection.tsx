@@ -95,7 +95,8 @@ function CarouselEdgeDither({ side }: { side: "left" | "right" }) {
       ref={canvasRef}
       aria-hidden="true"
       className={`pointer-events-none absolute top-0 bottom-0 z-20 h-full ${
-        side === "left" ? "left-0 w-6 sm:w-9" : "right-0 w-6 sm:w-20"
+        // Wide enough on both sides that a passing card's caption fades out instead of being sliced mid-word
+        side === "left" ? "left-0 w-16 sm:w-20" : "right-0 w-16 sm:w-20"
       }`}
       style={{ imageRendering: "pixelated" }}
     />

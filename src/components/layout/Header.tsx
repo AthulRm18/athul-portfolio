@@ -44,6 +44,14 @@ const LOGO_SKY = [
 ];
 const LOGO_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
+/** Same values as the night logo in globals.css */
+const NIGHT_LOGO = {
+  "--logo-1": "#6f95d6",
+  "--logo-2": "#8fb0e6",
+  "--logo-3": "#d0a3bd",
+  "--logo-4": "#f2a87c",
+} as React.CSSProperties;
+
 function logoColor(x: number, y: number) {
   const t = (y / (LOGO_ROWS.length - 1)) * (LOGO_SKY.length - 1);
   const band = Math.min(Math.floor(t), LOGO_SKY.length - 2);
@@ -101,6 +109,8 @@ export function Header({ nature = false }: { nature?: boolean }) {
   return (
     <motion.header
       className={`fixed top-0 left-0 right-0 z-50${nature ? " middle-paper-theme sky-paper" : ""}`}
+      // Project pages are black, so the logo takes its night colours there
+      style={nature ? undefined : NIGHT_LOGO}
     >
       {nature ? (
         <FrameRails />
@@ -114,7 +124,7 @@ export function Header({ nature = false }: { nature?: boolean }) {
         className={
           nature
             ? "frame-column relative z-[4]"
-            : "relative max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-4 sm:pt-6 pb-4 sm:pb-5"
+            : "relative max-w-6xl mx-auto px-6 md:px-8 pt-4 sm:pt-6 pb-4 sm:pb-5"
         }
       >
         <div
@@ -128,13 +138,7 @@ export function Header({ nature = false }: { nature?: boolean }) {
               aria-label="Athul R Mohan — Home"
               className="flex items-center shrink-0 hover:opacity-80 transition-opacity"
             >
-              {nature ? (
-                <BrandSignatureLogo />
-              ) : (
-                <span className="text-sm font-medium text-fg hover:text-accent transition-colors shrink-0">
-                  Athul R Mohan
-                </span>
-              )}
+              <BrandSignatureLogo />
             </Link>
 
             <nav
